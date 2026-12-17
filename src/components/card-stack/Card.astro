@@ -33,10 +33,6 @@ export interface Props {
     /** Button text. Defaults to "Visit". */
     linkLabel?: string;
     class?: string;
-    /** Static card at the end of a page instead of a stack member. Drops the
-        sticky positioning, the media column and the body/button group, leaving
-        a compact text-only card for free-form content via the default slot. */
-    footer?: boolean;
 }
 
 const {
@@ -47,34 +43,26 @@ const {
     body,
     link,
     linkLabel = "Visit",
-    class: className = "",
-    footer = false
+    class: className = ""
 } = Astro.props;
 
 // --- Text styling knobs. Tune these to change the look; nothing else needs
 // --- editing. Everything is a Tailwind class string.
-// Per-topic palette: the cards read their text / button colours from these,
-// routed through CSS variables so each <Card topic="…"> gets its own hue.
-// Values are Tailwind theme token names; `on` is the button label colour.
-// Topic match is case-insensitive; unknown topics fall back to `project`.
-const TOPIC_PALETTE = {
-    project: { ink: "primary-800", body: "primary-700", hl: "primary-500", button: "primary-500", on: "#fff" },
-    writing: { ink: "mint-800", body: "mint-700", hl: "mint-600", button: "mint-500", on: "var(--color-mint-900)" },
-    games: { ink: "accent-800", body: "accent-700", hl: "accent-600", button: "accent-600", on: "var(--color-accent-900)" }
-};
-const palette = TOPIC_PALETTE[(topic ?? "").toLowerCase()] ?? TOPIC_PALETTE.project;
+// Guide §5: one ink/olive/accent system for every card. The old per-topic
+// palettes (indigo / mint / pink) are retired — accent is reserved for the
+// pixelated highlight word and the button is ink-on-paper, never accent.
 const cardColors =
-    `--card-ink:var(--color-${palette.ink});--card-body:var(--color-${palette.body});` +
-    `--card-hl:var(--color-${palette.hl});--card-btn:var(--color-${palette.button});--card-btn-ink:${palette.on};`;
+    `--card-ink:var(--ink);--card-body:var(--ink);` +
+    `--card-hl:var(--accent);--card-btn:var(--ink);--card-btn-ink:var(--paper);`;
 
 const textCol = "mx-6 lg:mx-12 flex flex-col justify-between gap-6";
-const topicCol = "font-mono text-xs uppercase tracking-[0.18em] text-[color:var(--card-hl)]";
+const topicCol = "kicker text-olive";
 const titleCol =
-    "font-title text-3xl tracking-tight leading-10 text-[color:var(--card-ink)] md:text-4xl mb-0";
-const highlightCol = "text-[color:var(--card-hl)]";
-const subCol = "text-[color:var(--card-body)] md:text-base";
+    "font-title font-[250] text-[clamp(1.7rem,3vw,2.2rem)] tracking-[-0.01em] leading-[1.1] text-[color:var(--card-ink)] mb-0";
+const highlightCol = "hl";
+const subCol = "font-title text-[1.15rem] leading-[1.55] text-[color:var(--card-body)]";
 const bodyCol =
-    "prose prose-sm max-w-none text-[color:var(--card-body)] prose-p:my-0 prose-a:text-[color:var(--card-hl)]";
+    "prose prose-sm max-w-none font-title text-[1.15rem] leading-[1.55] text-[color:var(--card-body)] prose-p:my-0 prose-p:font-title prose-p:text-[1.15rem] prose-a:text-[color:var(--card-ink)]";
 
 // `<hl>text</hl>` in a title becomes a span carrying highlightCol, so the
 // highlight can sit anywhere in the heading (or appear more than once).
@@ -82,27 +70,21 @@ const bodyCol =
 // its declaration throws (temporal dead zone).
 const titleHtml = title
     ? title
-          .replace(/<hl>/g, `<span class="${highlightCol}">`)
-          .replace(/<\/hl>/g, "</span>")
+        //   .replace(/<hl>/g, `<span class="${highlightCol}">`)
+        //   .replace(/<\/hl>/g, "</span>")
     : undefined;
 const buttonCol =
-    "inline-flex w-fit items-center gap-2 rounded-full bg-[color:var(--card-btn)] px-4 py-2 font-mono text-xs uppercase tracking-[0.18em] text-[color:var(--card-btn-ink)] transition-opacity hover:opacity-90";
+    "inline-flex w-fit items-center gap-2 rounded-[10px] bg-[color:var(--card-btn)] px-4 py-2 font-sans font-semibold text-sm no-underline text-[color:var(--card-btn-ink)] transition-opacity hover:opacity-90";
 ---
 <!-- shadow-[inset_0_-60px_60px_rgba(32,39,102,0.12)] -->
 <article
     class:list={[
         // Structural placeholders only — swap for theme tokens.
-        footer
-            ? "w-full rounded-t-[3rem] p-6 text-slate-900 bg-[#fefdfc]"
-            : "stack-card sticky flex flex-col gap-6 overflow-hidden rounded-[3rem] p-6 text-slate-900  md:grid md:grid-cols-2 md:items-stretch md:gap-10 md:h-200 bg-[#fefdfc]",
+        "stack-card sticky flex flex-col gap-6 overflow-hidden rounded-[14px] p-6 text-text md:grid md:grid-cols-2 md:items-stretch md:gap-10 md:h-200 bg-[var(--stone)]",
         // className,
     ]}
     style={
-        `${cardColors}${
-            footer
-                ? ""
-                : `--stack-index:${index}; top: calc(var(--stack-top) + var(--stack-index) * var(--stack-step)); z-index: ${index + 1};`
-        }`
+        `${cardColors}--stack-index:${index}; top: calc(var(--stack-top) + var(--stack-index) * var(--stack-step)); z-index: ${index + 1};`
     }
 >
     <!-- Media first in DOM so it sits above the text on mobile (flex-col). -->
@@ -111,7 +93,7 @@ const buttonCol =
          inner justify-between has no free space to push the two groups apart
          and they collapse to the middle. -->
     <div class="order-1 flex flex-col md:order-1 md:h-full">
-        <div class:list={[textCol, footer ? "py-2" : "my-8", "h-full"]}>
+        <div class:list={[textCol, "my-8", "h-full"]}>
             <!-- Top group: tag / title / sub -->
             {(topic || title || sub) && (
                 <div class="flex flex-col gap-2">
@@ -121,31 +103,26 @@ const buttonCol =
                 </div>
             )}
 
-            <!-- Bottom group: body / optional button / free-form slot -->
-            {!footer && (
-                <div class="flex flex-col gap-4 mr-8 mb-8">
-                    {body && <div class={bodyCol} set:html={body} />}
-                    {link && (
-                        <a
-                            href={link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class={buttonCol}
-                        >
-                            {linkLabel}
-                            <span aria-hidden="true">→</span>
-                        </a>
-                    )}
-                </div>
-            )}
-            {footer && <slot />}
+            <!-- Bottom group: body / optional button -->
+            <div class="flex flex-col gap-4 mr-8 mb-8">
+                {body && <div class={bodyCol} set:html={body} />}
+                {link && (
+                    <a
+                        href={link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class={buttonCol}
+                    >
+                        {linkLabel}
+                        <span aria-hidden="true">→</span>
+                    </a>
+                )}
+            </div>
         </div>
     </div>
-    {!footer && (
-        <div class="order-2 flex items-center justify-center md:order-2 rounded-3xl overflow-hidden w-full md:h-170">
-            <slot name="media" />
-        </div>
-    )}
+    <div class="order-2 flex items-center justify-center md:order-2 rounded-[14px] overflow-hidden w-full md:h-170">
+        <slot name="media" />
+    </div>
 </article>
 
 <style>
@@ -176,25 +153,16 @@ const buttonCol =
        a card is rising and is gone at rest. The fix is JS because there is no
        CSS `:stuck` selector — a scroll-driven animation can't do it either, as
        each card reaches its own pin point at a different timeline progress. */
+    /* Guide §4: no shadows — stone fills and rules instead. The seam
+       between stacked cards is now the stone card edge on paper. */
     .stack-card {
-        box-shadow: 0 -20px 20px -20px rgb(31, 45, 43, 0.12);
-        transition: box-shadow 0.25s ease-out;
-    }
-
-    .stack-card.is-pinned {
-        box-shadow: 0 -20px 20px -20px rgb(31, 45, 43, 0);
-    }
-
-    /* The first card has nothing above it to separate from, so its shadow only
-       ever falls on the page background — drop it entirely. */
-    .stack-card:first-child {
         box-shadow: none;
     }
 
     .stack-card:last-child {
         margin-bottom: 0;
         padding-bottom: var(--stack-gap);
-        border-radius: 3rem
+        border-radius: 14px;
     }
 
     /* Safe-fail: when a pinned card can't show its content, drop out of the

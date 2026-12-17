@@ -1,5 +1,6 @@
 import { getCollection } from "astro:content";
 import generateOgImage from "@/utils/generateOgImage";
+import { hasHeroImage } from "@/utils/ogImagePath";
 import type { APIRoute } from "astro";
 
 export const GET: APIRoute = async ({ params }) => {
@@ -28,11 +29,15 @@ const postImportResult = await getCollection("post", ({ data }) => !data.draft);
 const posts = Object.values(postImportResult);
 
 export function getStaticPaths() {
-    return posts
-        .filter(({ data }) => !data.heroImage)
-        .map((post) => ({
-            params: {
-                ogImage: encodeURIComponent(post.id.replace(/\.mdx?$/, ""))
-            }
-        }));
+    return (
+        posts
+            // Generate a card whenever the layout will point at one: no
+            // heroImage, or a heroImage whose file was never added to public/.
+            .filter(({ data }) => !hasHeroImage(data.heroImage))
+            .map((post) => ({
+                params: {
+                    ogImage: encodeURIComponent(post.id.replace(/\.mdx?$/, ""))
+                }
+            }))
+    );
 }

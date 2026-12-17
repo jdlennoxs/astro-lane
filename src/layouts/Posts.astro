@@ -1,9 +1,8 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import SectionContainer from "@/components/SectionContainer.astro";
-import { Icon } from "astro-icon/components";
 import { SITE } from "@config";
 import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
 import PostList from "@/components/posts/PostList.astro";
 
 export interface Props {
@@ -15,73 +14,136 @@ export interface Props {
 
 const { pageNum, totalPages, posts, title } = Astro.props;
 
-const prev = pageNum > 1 ? "" : "disabled";
-const next = pageNum < totalPages ? "" : "disabled";
-
+const hasPrev = pageNum > 1;
+const hasNext = pageNum < totalPages;
+const pageLinkClass =
+    "inline-flex items-center gap-2 font-sans text-sm font-medium text-text no-underline hover:no-underline";
 ---
 
 <Layout
     title={`${title} - ${SITE.title}`}
-    description={`A list of posts from ${SITE.author} in ${SITE.title}`}
+    description={`Essays and project write-ups from ${SITE.author}`}
 >
-    <div class="grid gap-16 md:gap-24 lg:gap-32">
-        <SectionContainer>
-            <div class="flex flex-row my-4 items-center text-secondary-500 dark:text-secondary-400">
-                <div class="mx-4 mb-4">
-                    <h1 class="font-medium text-h3 text-text dark:text-cream leading-8 tracking-tighter font-sans">
-                        Posts
-                    </h1>
-                    <div class="w-12 h-0.5 bg-primary-500 mt-3"></div>
-                </div>
-            </div>
+    {/* Same container as the home page (max-w-6xl, px-6/md:px-10) and
+        the article header skeleton (guide §6): kicker, light serif H1,
+        italic serif lede. Below it, the clean list view ported from
+        the old Next.js ListLayout: a search box filtering the rows by
+        title + description + tags (see PostList's data-search), with
+        pagination hidden while a search is active. */}
+    <div class="mx-auto w-full max-w-6xl px-6 md:px-10">
+        <p class="kicker mb-4">Essays and projects</p>
+        <h1>{title}</h1>
+        <p class="lede mt-5 max-w-[65ch]">
+            Essays and project write-ups: interactive toys explained, and
+            the occasional useful app.
+        </p>
 
+        {/* max-w-[32rem], not max-w-lg: the theme's --spacing-lg
+            token (2rem, tailwind.css) hijacks the max-w-lg utility
+            and collapsed this wrapper to 32px. */}
+        <div class="relative mt-10 max-w-[32rem]">
+            <input
+                data-search-input
+                aria-label="Search articles"
+                type="text"
+                placeholder="Search articles"
+                autocomplete="off"
+                class="w-full rounded-full bg-stone px-5 py-2.5 pr-11 font-sans text-base text-ink placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-ink"
+            />
+            <Icon
+                name="tabler:search"
+                class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-olive"
+                aria-hidden="true"
+            />
+        </div>
+
+        <div class="mt-8">
             <PostList posts={posts} />
+        </div>
 
-            {
-                totalPages > 1 && (
-                    <nav
-                        class="flex flex-wrap mx-auto justify-center mt-8 text-secondary-500 dark:text-secondary-400"
-                        aria-label="Pagination"
-                    >
+        <p
+            data-no-results
+            hidden
+            class="m-0 mt-8 font-title text-xl font-light italic text-text"
+        >
+            No posts found.
+        </p>
+        <p data-search-status aria-live="polite" class="sr-only"></p>
+
+        {
+            totalPages > 1 && (
+                <nav
+                    data-pagination
+                    class="mt-10 flex items-center gap-6"
+                    aria-label="Pagination"
+                >
+                    {hasPrev ? (
                         <a
-                            tabindex={prev === "disabled" ? "-1" : "0"}
-                            href={`/posts${
-                                pageNum - 1 !== 1 ? "/" + (pageNum - 1) : "/"
-                            }`}
-                            class={`mr-4 select-none flex flex-wrap hover:text-secondary-900 dark:hover:text-secondary-100 transition-colors duration-300 ${
-                                prev === "disabled"
-                                    ? "disabled select-none pointer-events-none opacity-70"
-                                    : ""
-                            }`}
-                            aria-label="Previous"
-                            aria-disabled={prev === "disabled"}
+                            href={pageNum - 1 === 1 ? "/posts" : `/posts/${pageNum - 1}`}
+                            class={pageLinkClass}
+                            aria-label="Previous page"
                         >
-                            <Icon
-                                name="ph:arrow-left-light"
-                                class="w-6 h-6 mr-4"
-                            />
-                            Prev
+                            <span aria-hidden="true">←</span> Prev
                         </a>
+                    ) : (
+                        <span aria-disabled="true" class:list={[pageLinkClass, "opacity-50"]}>
+                            <span aria-hidden="true">←</span> Prev
+                        </span>
+                    )}
+                    {hasNext ? (
                         <a
-                            tabindex={next === "disabled" ? "-1" : "0"}
                             href={`/posts/${pageNum + 1}`}
-                            class={`ml-4 select-none flex flex-wrap hover:text-secondary-900 dark:hover:text-secondary-100 transition-colors duration-300 ${
-                                next === "disabled"
-                                    ? "disabled select-none pointer-events-none opacity-70"
-                                    : ""
-                            }`}
-                            aria-label="Next"
-                            aria-disabled={next === "disabled"}
+                            class={pageLinkClass}
+                            aria-label="Next page"
                         >
-                            Next
-                            <Icon
-                                name="ph:arrow-right-light"
-                                class="w-6 h-6 ml-4"
-                            />
+                            Next <span aria-hidden="true">→</span>
                         </a>
-                    </nav>
-                )
-            }
-        </SectionContainer>
+                    ) : (
+                        <span aria-disabled="true" class:list={[pageLinkClass, "opacity-50"]}>
+                            Next <span aria-hidden="true">→</span>
+                        </span>
+                    )}
+                </nav>
+            )
+        }
     </div>
 </Layout>
+
+<script>
+    // Search filtering, ported from ListLayout's useState filter:
+    // a row shows when its data-search text (title + description +
+    // tags, set in PostList) includes the term. Pagination hides
+    // while searching, as it did in the old layout.
+    const input =
+        document.querySelector<HTMLInputElement>("[data-search-input]");
+    if (input) {
+        const rows =
+            document.querySelectorAll<HTMLElement>("[data-post-row]");
+        const noResults =
+            document.querySelector<HTMLElement>("[data-no-results]");
+        const status =
+            document.querySelector<HTMLElement>("[data-search-status]");
+        const pagination =
+            document.querySelector<HTMLElement>("[data-pagination]");
+
+        const applySearch = () => {
+            const term = input.value.trim().toLowerCase();
+            let visible = 0;
+            rows.forEach((row) => {
+                const show =
+                    !term || (row.dataset.search ?? "").includes(term);
+                row.hidden = !show;
+                if (show) visible++;
+            });
+            if (noResults) noResults.hidden = visible !== 0;
+            if (pagination) pagination.hidden = term.length > 0;
+            if (status) {
+                status.textContent = term
+                    ? `${visible} post${visible === 1 ? "" : "s"} found`
+                    : "";
+            }
+        };
+
+        input.addEventListener("input", applySearch);
+    }
+</script>

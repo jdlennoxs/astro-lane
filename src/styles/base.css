@@ -1,10 +1,11 @@
 @reference "tailwindcss";
 
 /**
- * Base — reset and element defaults.
+ * Base — reset and element defaults, per web-style-guide.md §2/§4/§5.
  *
- * Applies to bare HTML elements so markup can stay short. Class-scoped
- * patterns belong in the component that uses them, or as an `@utility`.
+ * Serif carries what you read; Barlow carries what you scan. Reading text
+ * is ink; structure/wayfinding is olive Barlow 600. Accent is reserved for
+ * the pixelated highlight word (.hl) plus at most one small callout.
  */
 
 @layer base {
@@ -20,17 +21,17 @@
     }
 
     html {
-        /* rem base. Do not set a competing root font-size anywhere else. */
         font-size: 17px;
         height: 100%;
     }
 
     body {
         height: 100%;
+        background: var(--paper);
+        color: var(--ink);
         font-size: 16px;
         line-height: 1.5;
-        letter-spacing: -0.015625rem;
-        font-family: var(--font-family-body);
+        font-family: var(--sans);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
     }
@@ -61,72 +62,198 @@
         overflow-wrap: break-word;
     }
 
-    /* === Heading defaults ================================================= */
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
-        margin-bottom: 2rem;
-    }
-
+    /* === Headings (§2) ==================================================== */
     h1,
     .h1 {
-        font-size: var(--font-size-h1);
-        line-height: 3.75rem;
+        font-family: var(--font-family-title);
+        font-weight: 250;
+        font-size: clamp(2.6rem, 6vw, 4.2rem);
+        line-height: 1.04;
+        letter-spacing: -0.015em;
+        color: var(--ink);
     }
+
     h2,
     .h2 {
-        font-size: var(--font-size-h2);
-        line-height: 2.625rem;
+        font-family: var(--font-family-title);
+        font-weight: 250;
+        font-size: clamp(1.7rem, 3vw, 2.2rem);
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        border-top: 3px solid var(--olive);
+        padding-top: 14px;
+        margin: 48px 0 14px;
     }
+
     h3,
     .h3 {
-        font-size: var(--font-size-h3);
-        line-height: 2.25rem;
+        font-family: var(--sans);
+        font-weight: 600;
+        font-size: 1rem;
+        line-height: 1.3;
+        /* Review feedback: in light mode olive small text washes out on
+           paper/stone, so fonts are ink — olive keeps the rules/borders. */
+        color: var(--ink);
+        margin: 20px 0 4px;
     }
+
     h4,
     .h4 {
-        font-size: var(--font-size-h4);
-        line-height: 2rem;
+        font-family: var(--sans);
+        font-weight: 600;
+        font-size: 1.125rem;
+        line-height: 1.4;
+        color: var(--ink);
     }
+
     h5,
-    .h5 {
-        font-size: var(--font-size-h5);
-        line-height: 1.75rem;
-    }
+    .h5,
     h6,
     .h6 {
-        font-size: var(--font-size-h6);
-        line-height: 1.5rem;
+        font-family: var(--sans);
+        font-weight: 600;
+        font-size: 1rem;
+        line-height: 1.4;
+        color: var(--ink);
+    }
+
+    /* === Body (§2/§5) ===================================================== */
+    p,
+    li {
+        font-family: var(--serif);
+        /* 300, not 400: at 400 the body read heavier than the 250 headings
+           above it, inverting the hierarchy and making long text feel dense. */
+        font-weight: 300;
+        font-size: 1.15rem; /* Crimson runs small — never below 18px */
+        line-height: 1.55;
+        color: var(--ink);
+    }
+
+    li::marker {
+        color: var(--olive);
+    }
+
+    p {
+        margin: 0 0 12px;
+    }
+
+    /* === Links (§5): ink text, olive underline. Not accent. =============== */
+    a {
+        color: var(--ink);
+        text-decoration: underline;
+        text-decoration-color: var(--olive);
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 0.18em;
+    }
+
+    a:hover {
+        text-decoration-color: var(--ink);
+    }
+
+    a:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+
+    /* === Pull quote (§5) ================================================== */
+    blockquote {
+        font-family: var(--serif);
+        font-style: italic;
+        font-weight: 300;
+        font-size: 1.5rem;
+        line-height: 1.3;
+        color: var(--ink);
+        border-left: 3px solid var(--olive);
+        padding-left: 18px;
+        margin: 28px 0;
+    }
+
+    /* Code: no custom theme (reverted on request) — code blocks fall
+       back to the typography plugin's default appearance. */
+
+    /* === Guide component classes (§5) ===================================== */
+    .kicker {
+        font: 600 0.8rem/1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink); /* see h3 note: fonts are ink in light mode */
+    }
+
+    .lede {
+        /* Article subheading (first, directly under the H1): serif italic,
+           sized clearly above the 1.125rem article body.
+           Kickers, meta and section subheads remain Barlow. */
+        font: italic 300 clamp(1.3rem, 2vw, 1.625rem) / 1.4 var(--serif);
+        color: var(--ink);
+    }
+
+    .meta {
+        font: 400 0.85rem/1.3 var(--sans);
+        color: var(--ink); /* see h3 note: fonts are ink in light mode */
+    }
+
+    .caption,
+    figcaption {
+        font: 600 0.8rem/1.35 var(--sans);
+        color: var(--ink); /* see h3 note: fonts are ink in light mode */
+    }
+
+    .card {
+        background: var(--stone);
+        border-radius: 14px;
+        padding: 24px;
+    }
+
+    .wordmark {
+        font: 500 0.875rem/1 var(--sans);
+        color: var(--ink);
+        text-decoration: none;
+    }
+
+    /* === Pixelated highlight (§3) =========================================
+       One to three words in smaller headings only (card titles / h2, not
+       the hero h1). Grid/dilate are finer than the guide's 2.25/0.7 —
+       at 2.25 the pixels ate the thin Crimson strokes and the word was
+       unreadable (review feedback). `display:inline-block` and the
+       padding are required — without them the filter region clips the
+       italic overhang and the word can disappear. */
+    .hl {
+        font-style: italic;
+        font-weight: 500;
+        color: var(--accent);
+        filter: url(#pixelate);
+        display: inline-block;
+        padding: 0 0.06em;
+    }
+
+    @media (forced-colors: active) {
+        .hl {
+            filter: none;
+        }
+    }
+
+    /* Reduced motion: no smooth scrolling or decorative transitions.
+       (Project-card reveals and the WebGL hero have their own guards —
+       SnippetSlot.astro and sphere.tsx.) */
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
+        }
     }
 
     small,
     .small {
         font-size: var(--font-size-mini);
-        line-height: 1.5rem;
-    }
-
-    /* === Paragraph rhythm ================================================= */
-    p {
-        margin-top: 2rem;
-        margin-bottom: 2rem;
-
-        &:last-child,
-        &:first-child {
-            margin-top: 0;
-            margin-bottom: 0;
-        }
-        + p {
-            margin-top: 0;
-        }
-    }
-
-    p,
-    ul,
-    ol,
-    blockquote {
         line-height: 1.5rem;
     }
 }

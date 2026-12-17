@@ -24,6 +24,7 @@ const Scene = () => {
                     files="/hdri/your.hdr". */}
                 <Environment files="https://cdn.jsdelivr.net/gh/pmndrs/drei-assets@master/hdri/dikhololo_night_1k.hdr" />
                 <Sphere
+                    scale={1.3}
                     light={light}
                     hovered={hovered}
                     setHovered={setHovered}
@@ -50,7 +51,11 @@ export default () => (
     //
     // The dark gradient band behind the hero is NOT here: it has to be a direct
     // child of <body> to escape <main>'s max-w-7xl + px-*. See Layout.astro.
-    <div className="relative h-[40vh] w-full mb-20">
+    // touch-action: pan-y — vertical touch drags must always scroll the
+    // page (never be swallowed by the canvas), while horizontal drags
+    // still reach the sphere's pointer tracking. Matters most on mobile,
+    // where the canvas now sits in-flow in the hero's reserved band.
+    <div className="relative h-full w-full" style={{ touchAction: "pan-y" }}>
         <Canvas>
             <Scene />
         </Canvas>

@@ -1,0 +1,269 @@
+---
+// SnippetSlot — a project's media wrapper + its Snippet card.
+// No accompanying extra cards: media is the life, snippet is the card.
+import Snippet from "@/components/snippet/Snippet.astro";
+import { snippetLayout } from "@/components/snippet/placement";
+
+interface Props {
+    title?: string;
+    sub?: string;
+    
+    badge?: string;
+    
+    kicker?: string;
+    
+    href?: string;
+    linkLabel?: string;
+    comingSoon?: boolean;
+    tone?: "stone" | "ink";
+    
+    aspect?: string;
+    
+    height?: number;
+    class?: string;
+}
+
+const {
+    title,
+    sub,
+    badge,
+    kicker,
+    href,
+    linkLabel,
+    comingSoon,
+    tone,
+    aspect,
+    height,
+    class: className = ""
+} = Astro.props;
+// "4/3" -> 4/3, for the placement maths (see placement.ts).
+const aspectRatio = aspect
+    ? aspect.split("/").reduce((a, b) => Number(a) / Number(b))
+    : undefined;
+const layout = snippetLayout(
+    Math.random,
+    aspectRatio,
+    height,
+    (title?.length ?? 0) + (sub?.length ?? 0),
+    kicker?.length
+);
+const m = layout.media;
+const s = layout.snippet;
+---
+
+<div
+    class:list={[
+        "snippet-slot relative mx-auto w-full max-w-6xl px-6 h-fit md:px-10",
+        className
+    ]}
+    data-aspect={aspect}
+    data-height={height}
+    data-snippet-chars={(title?.length ?? 0) + (sub?.length ?? 0)}
+    data-topic-chars={kicker?.length}
+>
+    <div
+        class="slot-media relative overflow-hidden rounded-[14px]"
+        data-aspect={aspect ? "" : undefined}
+        style={`--m-left:${m.left}%;--m-top:${m.top}%;--m-width:${m.width}%;--m-height:${m.height}%;--m-height-px:${Math.round((m.height / 100) * 520)}px;--m-aspect:${aspect ?? "4/3"}`}
+    >
+        <slot />
+        {badge && (
+            <span class="pointer-events-none absolute right-5 top-4 z-10 inline-flex h-7 px-2 items-center justify-center rounded-full bg-(--paper)/90 backdrop-backdrop-blur-md font-sans font-semibold text-[0.65rem] uppercase tracking-[0.18em] text-(--ink)]">
+                {badge}
+            </span>
+        )}
+    </div>
+    <Snippet
+        title={title}
+        sub={sub}
+        kicker={kicker}
+        href={href}
+        linkLabel={linkLabel}
+        comingSoon={comingSoon}
+        tone={tone}
+        class="slot-snippet relative z-10 mt-4"
+        style={`--s-left:${s.left}%;--s-top:${s.top}%;--s-width:${s.width}%`}
+    />
+</div>
+
+<style is:global>
+    /* Positioning is md+ only; below that the DOM order is the layout.
+       is:global because .slot-snippet is the Snippet component's root,
+       outside this component's style scope. */
+    .snippet-slot .slot-media {
+        /* Mobile: size by ratio, not the desktop pixel height.
+           height:auto + the project's aspect (4/3 landscape,
+           2/3 for Re:Tuned, ...) keeps the panel proportional,
+           so title/description/CTA sit right below the media
+           as one unit instead of hundreds of px further down. */
+        width: 100%;
+        height: auto;
+        aspect-ratio: var(--m-aspect);
+    }
+    @media (max-width: 767px) {
+        /* The tall 9/16 live-site embed at full width would be a
+           ~600px panel on mobile; cap its width (ratio kept)
+           and centre it. Re:Tuned's 2/3 stays full-width. */
+        .snippet-slot .slot-media[data-aspect="9/16"] {
+            width: min(68%, 240px);
+            margin-inline: auto;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .snippet-slot .slot-media,
+        .snippet-slot .slot-snippet {
+            opacity: 1 !important;
+            transform: none !important;
+        }
+    }
+    @media (min-width: 768px) {
+        /* Desktop only: the client script reserves the slot's full
+           height (media vs caption, whichever extends furthest) via
+           --slot-reserved-h, so an absolutely-positioned caption can
+           never spill into the next project group. */
+        .snippet-slot {
+            min-height: var(--slot-reserved-h, 0px);
+        }
+        .snippet-slot .slot-media {
+            margin-left: var(--m-left);
+            width: var(--m-width);
+            height: var(--m-height-px);
+        }
+        /* Aspect set: width must be auto or aspect-ratio is ignored
+           (both axes explicit kills the ratio). Height drives. */
+        .snippet-slot .slot-media[data-aspect] {
+            width: auto;
+            aspect-ratio: var(--m-aspect);
+        }
+        .snippet-slot .slot-snippet {
+            position: absolute;
+            /* The mobile mt-4 gap above the caption must not also
+               offset the desktop absolute top. */
+            margin-top: 0;
+            left: var(--s-left);
+            top: var(--s-top);
+            width: var(--s-width);
+            max-width: none;
+        }
+    }
+</style>
+
+<script>
+    import { snippetLayout } from "@/components/snippet/placement";
+    import { animate } from "framer-motion/dom";
+
+    // Re-roll every slot on every load. One instance's script rolls all
+    // slots; the guard stops later instances (one script tag per slot)
+    // from rolling them again.
+    const w = window as unknown as { __snippetSlotsRolled?: boolean };
+    if (!w.__snippetSlotsRolled) {
+        w.__snippetSlotsRolled = true;
+        document
+            .querySelectorAll<HTMLElement>(".snippet-slot")
+            .forEach((slot) => {
+                const media = slot.querySelector<HTMLElement>(".slot-media");
+                const snippet =
+                    slot.querySelector<HTMLElement>(".slot-snippet");
+                if (!media || !snippet) return;
+                const [aw, ah] = (slot.dataset.aspect ?? "")
+                    .split("/")
+                    .map(Number);
+                const roll = snippetLayout(
+                    Math.random,
+                    aw && ah ? aw / ah : undefined,
+                    slot.dataset.height
+                        ? Number(slot.dataset.height)
+                        : undefined,
+                    Number(slot.dataset.snippetChars ?? 0) || undefined,
+                    Number(slot.dataset.topicChars ?? 0) || undefined
+                );
+                const m = roll.media;
+                const s = roll.snippet;
+                media.style.setProperty("--m-left", `${m.left}%`);
+                media.style.setProperty("--m-top", `${m.top}%`);
+                media.style.setProperty("--m-width", `${m.width}%`);
+                media.style.setProperty("--m-height", `${m.height}%`);
+                media.style.setProperty(
+                    "--m-height-px",
+                    `${Math.round((m.height / 100) * 520)}px`
+                );
+                snippet.style.setProperty("--s-left", `${s.left}%`);
+                snippet.style.setProperty("--s-top", `${s.top}%`);
+                snippet.style.setProperty("--s-width", `${s.width}%`);
+
+                // Desktop collision guard. The caption is absolutely
+                // positioned and content-height-driven, so its bottom
+                // can extend past the media (the slot's in-flow height).
+                // Anchor its top in px first — a % top would resolve
+                // against the reserved height and move as it grows —
+                // then clamp it so its bottom stays within the furthest
+                // of the media's bottom or the nominal 520px slot, and
+                // reserve the slot at whichever of media/caption
+                // extends furthest. Re-measures on resize/font-load via
+                // ResizeObserver. Desktop (md+) only; mobile stacking
+                // (in-flow caption under the media) is untouched.
+                const desktop = window.matchMedia("(min-width: 768px)");
+                const reserveSlotHeight = () => {
+                    if (!desktop.matches) return;
+                    const mediaBottom =
+                        media.offsetTop + media.offsetHeight;
+                    const boundBottom = Math.max(mediaBottom, 520);
+                    let topPx = snippet.offsetTop;
+                    const maxTop = Math.max(
+                        0,
+                        boundBottom - snippet.offsetHeight
+                    );
+                    if (topPx > maxTop) topPx = maxTop;
+                    snippet.style.setProperty("--s-top", `${topPx}px`);
+                    const reserved = Math.round(
+                        Math.max(mediaBottom, topPx + snippet.offsetHeight)
+                    );
+                    const value = `${reserved}px`;
+                    if (slot.style.getPropertyValue("--slot-reserved-h") !== value)
+                        slot.style.setProperty("--slot-reserved-h", value);
+                };
+                reserveSlotHeight();
+                if (typeof ResizeObserver !== "undefined") {
+                    const observer = new ResizeObserver(reserveSlotHeight);
+                    observer.observe(media);
+                    observer.observe(snippet);
+                }
+                window.addEventListener("resize", reserveSlotHeight);
+
+                // Reveal: fade-and-rise this slot's media first, then
+                // its snippet card, the first time the slot scrolls
+                // into view. Under reduced motion there is no reveal:
+                // leave both cards in their final state from the start.
+                if (
+                    window.matchMedia("(prefers-reduced-motion: reduce)")
+                        .matches
+                ) {
+                    return;
+                }
+                const cards = [media, snippet];
+                cards.forEach((card) => {
+                    card.style.opacity = "0";
+                    card.style.transform = "translateY(36px)";
+                });
+                const reveal = new IntersectionObserver(
+                    (entries) => {
+                        if (!entries.some((e) => e.isIntersecting)) return;
+                        reveal.disconnect();
+                        cards.forEach((card, i) =>
+                            animate(
+                                card,
+                                { opacity: [0, 1], y: [36, 0] },
+                                {
+                                    duration: 0.85,
+                                    delay: i * 0.15,
+                                    ease: [0.22, 1, 0.36, 1]
+                                }
+                            )
+                        );
+                    },
+                    { threshold: 0.3, rootMargin: "0px 0px -10% 0px" }
+                );
+                reveal.observe(slot);
+            });
+    }
+</script>

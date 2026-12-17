@@ -1,5 +1,5 @@
 ---
-// ponytail: small-radius mesh gradient on theme bg, dark-aware via CSS vars
+// ponytail: small-radius mesh gradient on theme bg (light-only; dark mode removed)
 ---
 
 <div
@@ -26,14 +26,5 @@
       radial-gradient(ellipse 20% 18% at 78% 70%, var(--g4), transparent),
       radial-gradient(ellipse 26% 28% at 65% 25%, var(--g5), transparent),
       radial-gradient(ellipse 22% 20% at 90% 60%, var(--g6), transparent);
-  }
-
-  :global(:root.dark) .mesh-layer {
-    --g1: color-mix(in srgb, var(--color-primary-500) 25%, transparent);
-    --g2: color-mix(in srgb, var(--color-primary-500) 14%, transparent);
-    --g3: color-mix(in srgb, var(--bubblegum) 18%, transparent);
-    --g4: color-mix(in srgb, var(--bubblegum) 10%, transparent);
-    --g5: color-mix(in srgb, var(--aqua) 16%, transparent);
-    --g6: color-mix(in srgb, var(--aqua) 9%, transparent);
   }
 </style>

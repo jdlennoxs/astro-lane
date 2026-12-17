@@ -6,12 +6,22 @@ export interface Props {
 const { debug = false } = Astro.props;
 ---
 
-<canvas data-canvas-ik data-debug={debug ? "" : undefined}></canvas>
+<div class="relative h-full w-full">
+    <canvas data-canvas-ik data-debug={debug ? "" : undefined}></canvas>
+    <p
+        class="pointer-events-none absolute left-4 top-4 m-0 rounded-full bg-paper/85 px-3 py-1.5 font-sans text-xs font-medium text-ink backdrop-blur-sm sm:text-sm"
+    >
+        Move your pointer—or touch and drag—to bend the flower.
+    </p>
+</div>
 <style>
     canvas {
         display: block;
         width: 100%;
         height: 100%;
+        /* Pointer drags bend the flower without trapping page scroll:
+           vertical touch scroll still passes through (pan-y). */
+        touch-action: pan-y;
     }
 </style>
 <script>
@@ -88,7 +98,9 @@ const { debug = false } = Astro.props;
             return { x: cx - ROOT_X * cssW, y: cssH - cy - ROOT_Y_OFFSET };
         }
 
-        canvas.addEventListener("mousemove", (e) => {
+        // Pointer events cover mouse and touch alike, so the hint above
+        // ("touch and drag") is true on mobile too, not just on hover.
+        canvas.addEventListener("pointermove", (e) => {
             const rect = canvas.getBoundingClientRect();
             const canvasX = e.clientX - rect.left;
             const canvasY = e.clientY - rect.top;
@@ -97,11 +109,13 @@ const { debug = false } = Astro.props;
             mouse.y = Math.max(p.y, -30);
         });
 
-        canvas.addEventListener("mouseleave", () => {
+        const resetToIdle = () => {
             const idle = idleTarget();
             mouse.x = idle.x;
             mouse.y = idle.y;
-        });
+        };
+        canvas.addEventListener("pointerleave", resetToIdle);
+        canvas.addEventListener("pointercancel", resetToIdle);
         function forwardKinematics(joints) {
             const positions = [{ x: 0, y: 0 }];
             let angle = 0;

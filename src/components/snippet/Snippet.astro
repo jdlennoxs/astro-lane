@@ -1,0 +1,101 @@
+---
+// Snippet — the one text card every project gets (System A).
+// Solid stone, no blur/shadow/colour strips/pixelation. Hierarchy by
+// type alone: olive kicker, upright Crimson title, Crimson body
+// description (guide §2 Body: Crimson Pro 300, 1.15rem/1.55), ink pill
+// CTA. Highlight markup in titles is stripped plain. On the dark (ink)
+// card, reading text is paper; the kicker stays stone as structure
+// (guide §1 "Dark sections").
+interface Props {
+    
+    kicker?: string;
+    
+    title?: string;
+    
+    sub?: string;
+    
+    href?: string;
+    linkLabel?: string;
+    /** No destination yet: render linkLabel ("Coming soon") as a muted,
+     *  non-link pill instead of leaving the entry a dead end. */
+    comingSoon?: boolean;
+    /** "ink" renders the dark card (the project with "featured": true in
+     *  projectData.json, wired up in src/pages/index.astro); default stone. */
+    tone?: "stone" | "ink";
+    class?: string;
+    style?: string;
+}
+
+const {
+    kicker,
+    title,
+    sub,
+    href,
+    linkLabel = "Visit",
+    comingSoon = false,
+    tone = "stone",
+    class: className = "",
+    style
+} = Astro.props;
+
+const titleText = title
+    ? title.replace(/<hl>/g, "").replace(/<\/hl>/g, "")
+    : undefined;
+
+const external = href ? /^https?:\/\//.test(href) : false;
+const ink = tone === "ink";
+---
+
+<article
+    class:list={[
+        "w-fit max-w-[27rem] rounded-2xl p-7",
+        ink ? "bg-ink text-paper" : "bg-stone text-text",
+        className
+    ]}
+    style={style}
+>
+    {
+        kicker && (
+            <p class:list={["m-0 font-sans text-[0.73rem] font-semibold uppercase tracking-[0.16em]", ink ? "text-stone" : "text-olive"]}>
+                {kicker}
+            </p>
+        )
+    }
+    {
+        titleText && (
+            <h3 class:list={["m-0 mt-3 font-title text-[1.9rem] font-light leading-[1.08]", ink ? "text-paper" : "text-text"]}>
+                {titleText}
+            </h3>
+        )
+    }
+    {
+        sub && (
+            <p class:list={["m-0 mt-2.5 font-title text-[1.15rem] font-light leading-[1.55]", ink ? "text-paper" : "text-text"]}>
+                {sub}
+            </p>
+        )
+    }
+    {
+        href && (
+            <a
+                href={href}
+                {...(external
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                class:list={["mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-sans text-sm font-semibold no-underline transition-opacity hover:opacity-85 hover:no-underline", ink ? "bg-paper text-ink" : "bg-ink text-paper"]}
+            >
+                {linkLabel} <span aria-hidden="true">→</span>
+            </a>
+        )
+    }
+    {
+        !href && comingSoon && (
+            <span
+                aria-disabled="true"
+                class:list={["mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-sans text-sm font-semibold", ink ? "border border-paper/40 text-paper" : "border border-ink/25 text-olive"]}
+            >
+                {linkLabel}
+            </span>
+        )
+    }
+</article>

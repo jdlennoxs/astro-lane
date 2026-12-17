@@ -1,9 +1,10 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
-import { existsSync } from "node:fs";
 import Layout from "./Layout.astro";
 import { SITE } from "@config";
+import { articleProseClass, articleTitleClass } from "@/utils/articleProse";
+import { hasHeroImage, ogImagePath } from "@/utils/ogImagePath";
 
 export interface Props {
     post: CollectionEntry<"post">;
@@ -15,12 +16,10 @@ const { title, description, heroImage } = post.data;
 
 // heroImage is a /public path. Guard against a dangling reference (a post that
 // names an asset never added) so we never render a broken image or OG preview.
-const hasHero = heroImage ? existsSync(`public${heroImage}`) : false;
+// ogImagePath falls back to the generated <slug>.png card in that case.
+const hasHero = hasHeroImage(heroImage);
 
-const ogUrl = new URL(
-    hasHero ? heroImage : `${encodeURIComponent(post.id.replace(/\.mdx?$/, ''))}.png`,
-    Astro.url.origin
-).href;
+const ogUrl = new URL(ogImagePath(heroImage, post.id), Astro.url.origin).href;
 
 const { Content, headings } = await render(post);
 ---
@@ -32,27 +31,46 @@ const { Content, headings } = await render(post);
 >
     <article class="w-full">
         <div class="max-w-screen-xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-10 gap-8 relative">
-            <div class="lg:col-span-6 lg:col-start-3">
+            {/* Article skeleton (guide §6): kicker, light serif title,
+                italic serif lede, then Barlow body. No metadata rail. */}
+            <div class="lg:col-span-6 lg:col-start-3 pt-6 lg:pt-14">
                 <div class="text-left leading-9 tracking-tight">
-                    <h1 class="text-4xl md:text-5xl text-text dark:text-cream font-title">
+                    <p class="kicker mb-4">Essay</p>
+                    <h1 class={articleTitleClass}>
                         {title}
                     </h1>
+                    {description && (
+                        <p class="lede mt-5 max-w-[65ch]">{description}</p>
+                    )}
                 </div>
             </div>
 
-            {/* Left sidebar (TOC) */}
+            {/* TOC rail — Claude-style: olive "Contents" heading, ink medium
+                title links at generous spacing, sticky beside the body. Sans (Barlow)
+                is set on the anchors themselves: the base serif `li` rule
+                would otherwise win over a font utility on the <ul>. */}
             <div class="hidden lg:block lg:col-span-2 lg:col-start-1">
-                <div class="sticky top-24 border-secondary-200 dark:border-secondary-800">
+                <div class="sticky top-24">
                     {headings && headings.length > 0 && (
-                        <ul class="space-y-3 text-sm font-body">
-                            {headings.filter((h) => h.depth === 2).map((heading) => (
-                                <li>
-                                    <a href={`#${heading.slug}`} class="block text-secondary-400 dark:text-secondary-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
-                                        {heading.text}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
+                        <>
+                            <p class="font-sans text-[0.8rem] font-semibold text-(--olive) mb-4">
+                                Contents
+                            </p>
+                            <ul class="space-y-5">
+                            {headings
+                                .filter((h) => h.depth === 2)
+                                .map((heading) => (
+                                    <li>
+                                        <a
+                                            href={`#${heading.slug}`}
+                                            class="block font-sans font-medium text-[0.95rem] leading-snug text-text no-underline hover:text-primary-600 transition-colors"
+                                        >
+                                            {heading.text}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
                     )}
                 </div>
             </div>
@@ -65,14 +83,10 @@ const { Content, headings } = await render(post);
                     <img
                         src={heroImage}
                         alt={title}
-                        class="w-full rounded-3xl object-cover mb-10"
+                        class="w-full rounded-[14px] object-cover mb-10"
                     />
                 )}
-                <div class="prose dark:prose-invert max-w-none
-                    prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-text dark:prose-headings:text-cream prose-headings:scroll-mt-24
-                    prose-p:text-secondary-600 dark:prose-p:text-secondary-100 prose-p:leading-relaxed
-                    prose-a:font-bold prose-a:underline prose-a:text-text dark:prose-a:text-white hover:prose-a:text-primary-600 dark:hover:prose-a:text-primary-400
-                    prose-img:rounded-3xl font-body">
+                <div class={articleProseClass}>
                     <Content />
                 </div>
             </div>
@@ -83,7 +97,7 @@ const { Content, headings } = await render(post);
         <div class="h-24"></div>
     </article>
     <script>
-      import mermaid from 'mermaid';
-      mermaid.initialize({ startOnLoad: true });
+        import mermaid from "mermaid";
+        mermaid.initialize({ startOnLoad: true });
     </script>
 </Layout>

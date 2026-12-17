@@ -20,6 +20,12 @@ export default defineConfig({
         prefetchAll: true,
     },
     site: "https://www.jdlennoxs.com/",
+    // The old /projects index is retired — all projects live in the
+    // home page's Selected work list — so send old links/bookmarks
+    // to that section instead of a 404.
+    redirects: {
+        '/projects': '/#work'
+    },
     markdown: {
         processor: unified({ remarkPlugins: [remarkToc, remarkReadingTime, remarkMermaid] })
     },

@@ -1,46 +1,100 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import SectionContainer from "@/components/SectionContainer.astro";
+import Snippet from "@/components/snippet/Snippet.astro";
+import { EMAIL, SITE, SOCIALS } from "@config";
+import { Icon } from "astro-icon/components";
 
-const interests = ["Web Development", "Three.js", "Creative Coding", "AI", "Open Source"];
+const interests = [
+    "Web development",
+    "Three.js",
+    "Creative coding",
+    "AI",
+    "Open source"
+];
 ---
 
 <Layout
-    title="About - jdlennoxs"
-    description="About me"
+    title={`About - ${SITE.title}`}
+    description={`About ${SITE.author}: work, interests and elsewhere on the web`}
 >
-    <SectionContainer>
-        <div class="flex flex-col items-start text-secondary-600 dark:text-secondary-200">
-            <div class="mb-8">
-                <h1
-                    class="font-medium text-h3 text-text dark:text-cream leading-8 tracking-tighter font-sans"
+    {/* Home-page container (max-w-6xl, px-6/md:px-10) with the article
+        header skeleton (guide §6): kicker, light serif H1, italic lede.
+        Body copy sits in a 65ch measure; section H2s keep the base
+        olive rule (base.css), and interests sit in a two-column grid
+        under the guide's 2.5px olive rule (§4 points): five one-word
+        items orphaned in the three-up grid on desktop. */}
+    <div class="mx-auto w-full max-w-6xl px-6 md:px-10">
+        <p class="kicker mb-4">jdlennoxs</p>
+        <h1>About</h1>
+        <p class="lede mt-5 max-w-[65ch]">
+            Interactive toys, three.js experiments and the occasional useful
+            app, made slowly.
+        </p>
+
+        <div class="max-w-[65ch]">
+            <p class="mt-8">
+                By day, I lead a software team working on AI and product
+                engineering. This site is the other side of the desk, where
+                the personal projects live: <a href="/#work">selected work</a>{" "}is on the home page, and the longer write-ups are collected
+                in <a href="/posts">Writing</a>.
+            </p>
+            <p>
+                Among other things, that includes an interactive boids
+                flocking simulation, a film club tracker built on a graph
+                database because the film club deserved one, and Sheepdog,
+                an agentic harness for reading everything. I also write{" "}
+                <a
+                    href="https://thegardenbrain.substack.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
                 >
-                    About
-                </h1>
-                <div class="w-12 h-0.5 bg-primary-500 mt-3"></div>
-            </div>
-            
-            <div class="prose dark:prose-invert max-w-none font-sans">
-                <p class="text-lg leading-relaxed mb-6">
-                    Hello! I'm a developer passionate about building beautiful and functional web applications. 
-                    This is my personal portfolio where I share my projects and thoughts on technology.
-                </p>
-                <p class="text-lg leading-relaxed">
-                    Feel free to explore my projects and posts to learn more about what I do.
-                </p>
-            </div>
+                    Gardenbrain
+                </a>{" "}
+                on Substack, mostly about technology, learning and software
+                engineering management.
+            </p>
 
-            <div class="mt-10 pt-8 border-t border-secondary-200 dark:border-secondary-800 w-full">
-                <h2 class="text-xs font-bold text-secondary-400 uppercase tracking-wider mb-4 font-sans">Interests</h2>
-                <div class="flex flex-wrap gap-2">
-                    {interests.map(interest => (
-                        <span class="px-3 py-1.5 rounded-full text-sm font-medium bg-badge text-badge-text font-sans transition-colors duration-300">
+            <h2>Interests</h2>
+            <ul class="m-0 grid list-none gap-x-8 gap-y-4 p-0 sm:grid-cols-2">
+                {
+                    interests.map((interest) => (
+                        <li class="m-0 border-t-[2.5px] border-olive pt-2.5 font-sans text-base font-semibold text-text">
                             {interest}
-                        </span>
-                    ))}
-                </div>
-            </div>
-        </div>
-    </SectionContainer>
-</Layout>
+                        </li>
+                    ))
+                }
+            </ul>
 
+            <h2>Elsewhere</h2>
+            <ul class="m-0 flex flex-wrap gap-x-6 gap-y-3 p-0">
+                {
+                    SOCIALS.filter((social) => social.active).map((social) => (
+                        <li class="m-0 inline-flex">
+                            <a
+                                href={social.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={social.title}
+                                class="inline-flex items-center gap-1.5 font-sans text-base font-medium no-underline hover:no-underline"
+                            >
+                                <Icon name={social.icon} class="h-4 w-4" aria-hidden="true" />
+                                {social.name}
+                                <span aria-hidden="true">→</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </div>
+
+        <div class="mt-14">
+            <Snippet
+                kicker="Contact"
+                title="Say hello"
+                sub="For projects, talks or ideas, email is the best way to reach me."
+                href={`mailto:${EMAIL}`}
+                linkLabel={EMAIL}
+            />
+        </div>
+    </div>
+</Layout>

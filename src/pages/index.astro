@@ -2,83 +2,350 @@
 import Layout from "@/layouts/Layout.astro";
 import projectData from "@/data/projectData.json";
 import CanvasIk from "@/components/flower/canvas-ik.astro";
-import CardStack from "@/components/card-stack/CardStack.astro";
-import Card from "@/components/card-stack/Card.astro";
 import Scene from "@/components/react/scene";
+import Snippet from "@/components/snippet/Snippet.astro";
+import SnippetSlot from "@/components/snippet/SnippetSlot.astro";
+import { EMAIL } from "@config";
+import { getCollection } from "astro:content";
+import getSortedPosts from "@/utils/getSortedPosts";
+import { Icon } from "astro-icon/components";
 
 const projects = projectData;
+
+// Every project gets a snippet slot (SnippetSlot.astro) with its media:
+// boids / IK components, an image, a live-site iframe (embedUrl), or
+// nothing at all, in which case the snippet stands on its own. Topic,
+// body and link (as the old CardStack cards showed them) sit under the slot.
+const hasMedia = (p: (typeof projects)[number]) =>
+    Boolean(p.component || p.image || (p as { embedUrl?: string }).embedUrl);
+// Optional per-project media aspect (projectData "aspect"), e.g. "4/3",
+// and media height override ("height", % of slot).
+const aspectOf = (p: (typeof projects)[number]) =>
+    (p as { aspect?: string }).aspect;
+const heightOf = (p: (typeof projects)[number]) =>
+    (p as { height?: number }).height;
+// "featured": true in projectData.json makes the card ink/black.
+const featuredOf = (p: (typeof projects)[number]) =>
+    (p as { featured?: boolean }).featured;
+// Live-site embed (e.g. Bookstack): rendered in an iframe in the media
+// slot. Works because the target sends no X-Frame-Options /
+// CSP frame-ancestors; the snippet's link still opens it full-page.
+const embedOf = (p: (typeof projects)[number]) =>
+    (p as { embedUrl?: string }).embedUrl;
+// "comingSoon": true in projectData.json labels a project with no
+// destination yet as "Coming soon" instead of a dead end.
+const comingSoonOf = (p: (typeof projects)[number]) =>
+    (p as { comingSoon?: boolean }).comingSoon;
+// "hidden": true in projectData.json keeps a project out of Selected
+// work; it appears instead in the wide stone archive card under the
+// Latest writing band. Remove the flag to feature it again. Numbering
+// in Selected work runs over the visible list only, so it never gaps.
+const hiddenOf = (p: (typeof projects)[number]) =>
+    (p as { hidden?: boolean }).hidden;
+const visibleProjects = projects.filter((p) => !hiddenOf(p));
+const archiveProjects = projects.filter((p) => hiddenOf(p));
+
+// Two latest posts for the full-bleed ink section under Selected work
+// (newest first, via the same sort the Writing page uses). Earlier
+// ink Snippet cards are deliberately not reused here: the meta line
+// mirrors PostList's (date · kind · reading time) instead.
+const latestPosts = getSortedPosts(
+    await getCollection("post", ({ data }) => !data.draft)
+).slice(0, 2);
+const postMeta = (post: (typeof latestPosts)[number]) => {
+    const date = post.data.pubDate.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+    const kind = post.data.type === "project" ? "Project" : "Essay";
+    const minutes = Math.max(
+        1,
+        Math.round(post.body.split(/\s+/).filter(Boolean).length / 200)
+    );
+    return `${date} · ${kind} · ${minutes} min read`;
+};
 ---
 
 <Layout title="jdlennoxs" description="">
-    <div class="mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-14">
-        <div class="h-[5vh]"></div>
-        <Scene client:load />
-        <section class="relative col-span-12 md:col-span-10 row-span-3 overflow-hidden">
-            <div class="relative z-10 flex h-full flex-col justify-end gap-4">
-                <h1 class="font-title text-5xl leading-[1.05] tracking-tight text-badge-text md:text-7xl">
-                    <span class="italic font-normal text-mint-icon underline">Jack</span> builds <span class="italic font-normal text-accent-500">random</span> things on the{" "}web because he wants to<span class="font-normal text-bubblegum">.</span>
-                </h1>
-                <span class="text-xs uppercase tracking-[0.2em] text-secondary-400 dark:text-white/40">
-                    Based in Bristol · available for projects | talks | ideas
-                </span>
-            </div>
-        </section>
+    <!-- Hero: flat paper background.
+         Desktop (sm+): the blob (Scene) is a full-height background layer
+         on the right, behind the copy.
+         Mobile (<sm): the copy comes first and the Scene gets its own
+         reserved in-flow band below it (280px, separated from the pill by
+         the content's pb-8), so the future character placeholder can never
+         overlap the headline, introduction or availability pill. The
+         sphere's movement is additionally clamped to that band in
+         sphere.tsx. Character replaces the sphere in the same slot. -->
+    <section class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden">
+        <div class="pointer-events-none relative z-10 mx-auto max-w-6xl px-6 pb-8 pt-14 sm:pb-28 sm:pt-20 md:px-10 md:pt-24">
+            <h1 class="m-0 max-w-[13ch] font-title text-[clamp(3rem,7.5vw,5.75rem)] font-light leading-[1.02] tracking-[-0.015em] text-text">
+                Chief <span class="hl">tinkering</span> officer
+            </h1>
+            <p class="m-0 mt-6 max-w-[38ch] font-title text-[1.35rem] font-light italic leading-[1.45] text-text">
+                When I'm not leading a software team, I'm building little
+                projects of my own.
+            </p>
+            <p class="m-0 mt-7">
+                <a
+                    href={`mailto:${EMAIL}`}
+                    class="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-ink px-4 py-1.5 font-sans text-[0.8rem] font-semibold text-paper no-underline hover:no-underline"
+                >
+                    <span aria-hidden="true">●</span> Available for projects ·
+                    talks · ideas
+                </a>
+            </p>
+        </div>
+        <!-- Reserved visual region: in-flow band below the copy on mobile;
+             full-height right-side background layer from sm up (unchanged). -->
+        <div
+            aria-hidden="true"
+            class="relative h-[280px] w-full sm:absolute sm:inset-y-0 sm:right-0 sm:h-auto sm:w-[55%]"
+        >
+            <Scene client:load />
+        </div>
+    </section>
+
+    <div
+        id="work"
+        class="mx-auto flex max-w-6xl items-baseline justify-between gap-6 px-6 pt-16 md:px-10 md:pt-20"
+    >
+        <h2 class="m-0 font-title text-h2 font-light text-text border-none">
+            Projects
+        </h2>
     </div>
 
-    <CardStack>
-        {projects.map((project, index) => (
-            <Card
-                index={index}
-                topic={project.topic}
-                title={project.title}
-                sub={project.sub}
-                body={project.body}
-                link={project.link || project.post}
-                linkLabel={project.linkLabel ?? (project.post ? "Read more" : "Visit")}
-            >
-                {project.component === "boids" && (
-                    <div slot="media" class="relative h-120 md:h-170 w-full">
-                        <boids-canvas
-                            class="w-full overflow-hidden rounded-3xl"
-                            background-color="#5162FF"
-                            light-color="#FFFCEC"
-                            fog-color="#9DA7FF"
-                            boid-color="#40e0d0"
-                            highlight="#ffc0cb"
-                            count="80"
-                            use-orbit-controls="false"
-                            duration="30"
-                            forces='{"separation": 0.9, "cohesion": 0.85, "alignment": 0.2, "goal": 0.3}'
-                            orientation-slerp="0.2"
-                        />
-                        {project.badgeContent && (
-                            <span class="pointer-events-none absolute right-5 top-4 inline-flex h-7 px-2 items-center justify-center rounded-full border border-white/40 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-white/70">
-                                {project.badgeContent}
-                            </span>
+    <div class="mt-8 flex flex-col gap-24 md:mt-12 md:gap-32">
+        {visibleProjects.map((project, i) => {
+            const href = project.link || project.post;
+            const label =
+                project.linkLabel ?? (project.post ? "Read more" : "Visit");
+            // Kicker: index + topic + tag ("01 · Project · Three.js"),
+            // restored from the round2 exploration format; the tag is
+            // the optional "tag" field in projectData.json.
+            const featured = featuredOf(project);
+            const tag = (project as { tag?: string }).tag;
+            const kicker = `${String(i + 1).padStart(2, "0")}${project.topic ? ` · ${project.topic}` : ""}${tag ? ` · ${tag}` : ""}`;
+            const embed = embedOf(project);
+            return (
+                <section>
+                    {hasMedia(project) ? (
+                        <SnippetSlot
+                            title={project.title}
+                            sub={project.sub}
+                            kicker={kicker}
+                            href={href}
+                            linkLabel={label}
+                            comingSoon={comingSoonOf(project)}
+                            tone={featured ? "ink" : undefined}
+                            badge={project.badgeContent}
+                            aspect={aspectOf(project)}
+                            height={heightOf(project)}
+                        >
+                            {project.component === "boids" && (
+                                <boids-canvas
+                                    class="block h-full w-full"
+                                    background-color="#5162FF"
+                                    light-color="#FFFCEC"
+                                    fog-color="#9DA7FF"
+                                    boid-color="#40e0d0"
+                                    highlight="#ffc0cb"
+                                    count="80"
+                                    use-orbit-controls="false"
+                                    duration="30"
+                                    forces='{"separation": 0.9, "cohesion": 0.85, "alignment": 0.2, "goal": 0.3}'
+                                    orientation-slerp="0.2"
+                                />
+                            )}
+                            {project.component === "IkCanvas" && (
+                                <div class="h-full w-full bg-[#ede6d8]">
+                                    <CanvasIk />
+                                </div>
+                            )}
+                            {!project.component && !project.image && embed && (
+                                <iframe
+                                    src={embed}
+                                    title="Bookstack — your yearly reads in a pile (live site)"
+                                    loading="lazy"
+                                    class="block h-full w-full border-0"
+                                />
+                            )}
+                            {!project.component && project.image && (
+                                <img
+                                    src={project.image}
+                                    alt=""
+                                    class="block h-full w-full object-cover"
+                                />
+                            )}
+                        </SnippetSlot>
+                    ) : (
+                        <div class="mx-auto w-full max-w-6xl px-6 md:px-10">
+                            <Snippet
+                                title={project.title}
+                                sub={project.sub}
+                                kicker={kicker}
+                                href={href}
+                                linkLabel={label}
+                                comingSoon={comingSoonOf(project)}
+                                tone={featured ? "ink" : undefined}
+                            />
+                        </div>
+                    )}
+                </section>
+            );
+        })}
+    </div>
+
+    {/* Latest writing — full-bleed ink band under Selected work (the
+        w-screen trick mirrors the hero's, escaping <main>'s max-w).
+        Dark-section roles per guide §1: ink ground, paper reading
+        text, stone structure (meta lines, tags, the All writing
+        caption link). No pixelated word in this band. */}
+    <section
+        aria-label="Latest posts"
+        class="relative left-1/2 mt-24 w-screen -translate-x-1/2 bg-ink text-paper md:mt-32"
+    >
+        <div class="mx-auto w-full max-w-6xl px-6 py-16 md:px-10 md:py-24">
+            <div class="flex flex-wrap items-baseline justify-between gap-4">
+                <h2 class="m-0 border-0 font-title text-h2 font-light text-paper">
+                    Latest posts
+                </h2>
+                <a
+                    href="/posts"
+                    class="font-sans text-[0.73rem] font-semibold uppercase tracking-[0.16em] text-stone no-underline hover:text-paper"
+                >
+                    All writing <span aria-hidden="true">→</span>
+                </a>
+            </div>
+
+            <div class="mt-12 grid gap-12 md:grid-cols-2 md:gap-10">
+                {latestPosts.map((post) => (
+                    <article>
+                        <p class="m-0 font-sans text-[0.73rem] font-semibold uppercase tracking-[0.16em] text-stone">
+                            {postMeta(post)}
+                        </p>
+                        <h3 class="m-0 mt-3 font-title text-[1.9rem] font-light leading-[1.08]">
+                            <a
+                                href={`/posts/${post.id.replace(/\.mdx?$/, "")}`}
+                                class="text-paper no-underline underline-offset-4 hover:underline hover:decoration-stone"
+                            >
+                                {post.data.title}
+                            </a>
+                        </h3>
+                        {post.data.tags && post.data.tags.length > 0 && (
+                            <ul class="mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+                                {post.data.tags.map((tag) => (
+                                    <li class="m-0 inline-flex">
+                                        <a
+                                            href={`/tags/${tag.toLowerCase()}`}
+                                            class="inline-flex items-center gap-1 font-sans text-sm font-medium text-stone no-underline hover:text-paper"
+                                        >
+                                            <Icon
+                                                name="tabler:hash"
+                                                class="h-3.5 w-3.5"
+                                                aria-hidden="true"
+                                            />
+                                            {tag.toLowerCase()}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
-                    </div>
-                )}
-                {project.component === "IkCanvas" && (
-                    <div slot="media" class="h-120 md:h-170 bg-[#ede6d8]">
-                        <CanvasIk />
-                        {project.badgeContent && (
-                            <span class="pointer-events-none absolute right-5 top-4 inline-flex h-7 px-2 items-center justify-center rounded-full border border-white/40 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-white/70">
-                                {project.badgeContent}
-                            </span>
-                        )}
-                    </div>
-                )}
-                {!project.component && project.image && (
-                    <img
-                        slot="media"
-                        src={project.image}
-                        alt=""
-                        class="h-full w-full object-cover"
-                    />
-                )}
-            </Card>
-        ))}
-    </CardStack>
+                        <p class="m-0 mt-2.5 max-w-[52ch] font-title text-[1.15rem] font-light leading-[1.55] text-paper">
+                            {post.data.description}
+                        </p>
+                        <p class="m-0 mt-5">
+                            <a
+                                href={`/posts/${post.id.replace(/\.mdx?$/, "")}`}
+                                class="inline-flex items-center gap-2 rounded-full bg-paper px-5 py-2.5 font-sans text-sm font-semibold text-ink no-underline transition-opacity hover:opacity-85 hover:no-underline"
+                            >
+                                Read more <span aria-hidden="true">→</span>
+                            </a>
+                        </p>
+                    </article>
+                ))}
+            </div>
+        </div>
+    </section>
+
+    {/* Archive — wide stone card under the ink band holding projects
+        flagged "hidden": true in projectData.json (see hiddenOf
+        above): kept on the page, but out of Selected work. Rows are
+        text-only at card scale, so a hidden project needs no media.
+        The card renders only when something is hidden. */}
+    {archiveProjects.length > 0 && (
+        <div class="mx-auto mt-16 w-full max-w-6xl px-6 md:mt-20 md:px-10">
+            <div class="rounded-[14px] bg-stone p-7 text-text md:p-10">
+                <p class="m-0 font-sans text-[0.73rem] font-semibold uppercase tracking-[0.16em] text-olive">
+                    Archive
+                </p>
+                <h3 class="m-0 mt-3 font-title text-[1.9rem] font-light leading-[1.08] text-text">
+                    Also on the bench
+                </h3>
+                <p class="m-0 mt-2.5 max-w-[65ch] font-title text-[1.15rem] font-light leading-[1.55] text-text">
+                    Projects that don't make the front page. Work in progress
+                    and experiments kept here rather than deleted.
+                </p>
+                <ul class="m-0 mt-6 list-none border-b border-ink/10 p-0">
+                    {archiveProjects.map((project) => {
+                        const href = project.link || project.post;
+                        const label =
+                            project.linkLabel ??
+                            (project.post ? "Read more" : "Visit");
+                        const titleText = project.title
+                            .replace(/<hl>/g, "")
+                            .replace(/<\/hl>/g, "");
+                        const meta = [project.topic, project.badgeContent]
+                            .filter(Boolean)
+                            .join(" · ");
+                        return (
+                            <li class="m-0 flex flex-col gap-3 border-t border-ink/10 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                                <div>
+                                    {meta && (
+                                        <p class="m-0 font-sans text-[0.73rem] font-semibold uppercase tracking-[0.16em] text-olive">
+                                            {meta}
+                                        </p>
+                                    )}
+                                    <h4 class="m-0 mt-1.5 font-title text-[1.35rem] font-light leading-[1.15] text-text">
+                                        {titleText}
+                                    </h4>
+                                    {project.sub && (
+                                        <p class="m-0 mt-1 max-w-[60ch] font-title text-[1.05rem] font-light leading-[1.5] text-text">
+                                            {project.sub}
+                                        </p>
+                                    )}
+                                </div>
+                                {href ? (
+                                    <a
+                                        href={href}
+                                        {...(/^https?:\/\//.test(href)
+                                            ? {
+                                                  target: "_blank",
+                                                  rel: "noopener noreferrer"
+                                              }
+                                            : {})}
+                                        class="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-ink px-4 py-2 font-sans text-sm font-semibold text-paper no-underline transition-opacity hover:opacity-85 hover:no-underline sm:self-center"
+                                    >
+                                        {label}{" "}
+                                        <span aria-hidden="true">→</span>
+                                    </a>
+                                ) : (
+                                    comingSoonOf(project) && (
+                                        <span
+                                            aria-disabled="true"
+                                            class="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-ink/25 px-4 py-2 font-sans text-sm font-semibold text-olive sm:self-center"
+                                        >
+                                            {label}
+                                        </span>
+                                    )
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        </div>
+    )}
 </Layout>
 
 <script>

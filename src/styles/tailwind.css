@@ -1,10 +1,11 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Lora:ital,wght@0,400..700;1,400..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&family=Crimson+Pro:ital,wght@0,200..900;1,200..900&display=swap");
 @import "tailwindcss";
 @import "./tokens.css";
 
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode removed: no dark variant is registered, so `dark:` cannot
+   reappear via the OS preference. The site is light-only. */
 
 /* === Tailwind theme mapping ===============================================
    Maps the raw tokens in `tokens.css` onto Tailwind namespaces so utilities
@@ -12,52 +13,65 @@
    uses it — components read some of these as runtime CSS variables (e.g.
    `--card-ink` via `var(--color-accent-800)`), which tree-shaking would drop. */
 @theme static {
-    --color-primary-50: #eeefff;
-    --color-primary-100: #dce0ff;
-    --color-primary-200: #b9c0ff;
-    --color-primary-300: #97a1ff;
-    --color-primary-400: #7481ff;
-    --color-primary-500: #5162ff;
-    --color-primary-600: #414ecc;
-    --color-primary-700: #313b99;
-    --color-primary-800: #202766;
-    --color-primary-900: #101433;
+    /* Brand colours (§1). Legacy scale names are kept so existing utilities
+       compile, but every value is now the accent, or olive/ink/stone at an
+       opacity — the guide's "use opacity, don't add hues" rule. The retired
+       pink (accent) and green (mint) scales collapse onto accent/olive. */
+    --color-accent: var(--accent);
+    --color-paper: var(--paper);
+    --color-stone: var(--stone);
+    --color-olive: var(--olive);
+    --color-ink: var(--ink);
 
-    --color-secondary-50: #f7f7f7;
-    --color-secondary-100: #e3e3e3;
-    --color-secondary-200: #c8c8c8;
-    --color-secondary-300: #a4a4a4;
-    --color-secondary-400: #818181;
-    --color-secondary-500: #52525b;
-    --color-secondary-600: #434343;
-    --color-secondary-700: #383838;
-    --color-secondary-800: #313131;
-    --color-secondary-900: #1a1a1a;
-    --color-secondary-950: #0a0a0a;
+    --color-primary-50: color-mix(in srgb, var(--accent) 8%, var(--paper));
+    --color-primary-100: color-mix(in srgb, var(--accent) 16%, var(--paper));
+    --color-primary-200: color-mix(in srgb, var(--accent) 32%, var(--paper));
+    --color-primary-300: color-mix(in srgb, var(--accent) 52%, var(--paper));
+    --color-primary-400: color-mix(in srgb, var(--accent) 76%, var(--paper));
+    --color-primary-500: var(--accent);
+    --color-primary-600: color-mix(in srgb, var(--accent) 82%, var(--ink));
+    --color-primary-700: color-mix(in srgb, var(--accent) 62%, var(--ink));
+    --color-primary-800: color-mix(in srgb, var(--accent) 44%, var(--ink));
+    --color-primary-900: color-mix(in srgb, var(--accent) 30%, var(--ink));
 
-    --color-accent-50: #fff2f6;
-    --color-accent-100: #ffe5ed;
-    --color-accent-200: #ffccdb;
-    --color-accent-300: #ffb2c9;
-    --color-accent-400: #ff99b7;
-    --color-accent-500: #ff7fa5;
-    --color-accent-600: #cc6684;
-    --color-accent-700: #994c63;
-    --color-accent-800: #663342;
-    --color-accent-900: #331921;
+    /* Secondary/mint are ink at opacities (not olive mixes): the pale olive
+       mixes washed out as small text in light mode (review feedback).
+       Fonts in light mode are ink; olive is kept for rules/borders. */
+    --color-secondary-50: color-mix(in srgb, var(--ink) 5%, var(--paper));
+    --color-secondary-100: var(--stone);
+    --color-secondary-200: color-mix(in srgb, var(--ink) 22%, var(--paper));
+    --color-secondary-300: color-mix(in srgb, var(--ink) 38%, var(--paper));
+    --color-secondary-400: color-mix(in srgb, var(--ink) 58%, var(--paper));
+    --color-secondary-500: color-mix(in srgb, var(--ink) 74%, var(--paper));
+    --color-secondary-600: color-mix(in srgb, var(--ink) 86%, var(--paper));
+    --color-secondary-700: color-mix(in srgb, var(--ink) 94%, var(--paper));
+    --color-secondary-800: var(--ink);
+    --color-secondary-900: var(--ink);
+    --color-secondary-950: var(--ink);
 
-    /* Mint — the writing-card green. Kept separate from `secondary` (now the
-       grey text scale) so the card theme doesn't inherit text-colour changes. */
-    --color-mint-50: #f5fcfb;
-    --color-mint-100: #ebf9f7;
-    --color-mint-200: #d7f3ef;
-    --color-mint-300: #c4ece6;
-    --color-mint-400: #b0e6de;
-    --color-mint-500: #9ce0d6;
-    --color-mint-600: #7db3ab;
-    --color-mint-700: #5e8680;
-    --color-mint-800: #3e5a56;
-    --color-mint-900: #1f2d2b;
+    --color-accent-50: color-mix(in srgb, var(--accent) 8%, var(--paper));
+    --color-accent-100: color-mix(in srgb, var(--accent) 16%, var(--paper));
+    --color-accent-200: color-mix(in srgb, var(--accent) 32%, var(--paper));
+    --color-accent-300: color-mix(in srgb, var(--accent) 52%, var(--paper));
+    --color-accent-400: color-mix(in srgb, var(--accent) 76%, var(--paper));
+    --color-accent-500: var(--accent);
+    --color-accent-600: color-mix(in srgb, var(--accent) 82%, var(--ink));
+    --color-accent-700: color-mix(in srgb, var(--accent) 62%, var(--ink));
+    --color-accent-800: color-mix(in srgb, var(--accent) 44%, var(--ink));
+    --color-accent-900: color-mix(in srgb, var(--accent) 30%, var(--ink));
+
+    /* Mint (former writing-card green) — collapsed onto ink at opacities:
+       the guide has no second green, and pale olive mixes washed out. */
+    --color-mint-50: color-mix(in srgb, var(--ink) 5%, var(--paper));
+    --color-mint-100: color-mix(in srgb, var(--ink) 12%, var(--paper));
+    --color-mint-200: color-mix(in srgb, var(--ink) 22%, var(--paper));
+    --color-mint-300: color-mix(in srgb, var(--ink) 38%, var(--paper));
+    --color-mint-400: color-mix(in srgb, var(--ink) 58%, var(--paper));
+    --color-mint-500: color-mix(in srgb, var(--ink) 74%, var(--paper));
+    --color-mint-600: color-mix(in srgb, var(--ink) 86%, var(--paper));
+    --color-mint-700: color-mix(in srgb, var(--ink) 94%, var(--paper));
+    --color-mint-800: var(--ink);
+    --color-mint-900: var(--ink);
 
     /* Semantic surfaces — follow dark mode on their own. */
     --color-background: var(--background);
@@ -65,14 +79,15 @@
     --color-surface: var(--surface);
     --color-border-soft: var(--border-soft);
 
-    --color-cream: #fffef4;
-    --color-badge: #f1f5f9;
-    --color-badge-text: #475569;
-    --color-card-border: #475569;
+    --color-cream: var(--paper);
+    --color-badge: var(--stone);
+    --color-badge-text: var(--olive);
+    --color-card-border: var(--olive);
 
-    /* Cosmic palette */
-    --color-bubblegum: var(--bubblegum);
-    --color-mint-icon: var(--aqua);
+    /* Cosmic palette — retired; both former hues now resolve to the accent
+       so the hero/scene accents stay a single hue. */
+    --color-bubblegum: var(--accent);
+    --color-mint-icon: var(--accent);
 
     --font-sans: var(--font-family-sans);
     --font-title: var(--font-family-title);
@@ -84,12 +99,11 @@
     --text-lg: var(--font-size-lg);
     --text-xl: var(--font-size-xl);
     --text-2xl: var(--font-size-2xl);
-    --text-h1: var(--font-size-h1);
-    --text-h1--line-height: 3.75rem;
+    --text-h1--line-height: 1.04;
     --text-h2: var(--font-size-h2);
-    --text-h2--line-height: 2.625rem;
+    --text-h2--line-height: 1.1;
     --text-h3: var(--font-size-h3);
-    --text-h3--line-height: 2.25rem;
+    --text-h3--line-height: 1.3;
     --text-h4: var(--font-size-h4);
     --text-h4--line-height: 2rem;
     --text-h5: var(--font-size-h5);
@@ -110,9 +124,10 @@
     --radius-lg: 0.5rem;
     --radius-full: 9999px;
 
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+    /* Guide §4: no shadows; stone fills and rules instead. */
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
 
     --max-width-8xl: 96rem;
 }

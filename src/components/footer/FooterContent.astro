@@ -1,28 +1,40 @@
 ---
 /**
- * FooterContent — social links + copyright. Shared by the site-wide <footer>
- * in Layout.astro and the compact footer Card that ends the index card stack,
- * so the two never drift apart.
+ * FooterContent — mailto (left), bare social icons (centre), copyright
+ * (right). Rendered by the site-wide <footer> in Layout.astro, which
+ * pins it to the bottom of the viewport on short pages.
+ *
+ * The outer grid is `1fr auto 1fr` so the icons stay centred on the
+ * page no matter how wide the two side items are.
  */
-import { SOCIALS } from "@config";
+import { EMAIL, SOCIALS } from "@config";
 import { Icon } from "astro-icon/components";
 
 const currentYear = new Date().getFullYear();
 
-// No `dark:` variants: the footer card keeps its light surface in dark mode,
-// so the icons must inherit the card's dark ink rather than flip to a pale
-// theme colour that would nearly vanish on white.
 const linkClass =
-    "inline-flex px-2.5 text-sm hover:text-primary-500 focus:outline-none focus:ring-2 focus:ring-secondary-200 transition-colors duration-300";
-
-export interface Props {
-    class?: string;
-}
-const { class: className = "" } = Astro.props;
+    "inline-flex px-2.5 text-sm text-ink hover:text-olive transition-colors duration-300";
 ---
 
-<div class:list={["flex justify-between items-center text-primary-900", className]}>
-    <div class="flex">
+<div
+    class="grid grid-cols-[1fr_auto_1fr] items-center text-ink"
+>
+    <div class="justify-self-start">
+        <a
+            href={`mailto:${EMAIL}`}
+            aria-label={`Email: ${EMAIL}`}
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 px-2 text-sm font-sans font-medium text-ink hover:text-olive transition-colors duration-300"
+        >
+            <Icon name="tabler:mail" class="w-4 h-4" aria-hidden="true" />
+            {/* Full address only where the three columns fit; on narrow
+                screens a visible "Email" label carries the mailto (and
+                gives it a name) instead of a bare icon. */}
+            <span class="sm:hidden">Email</span>
+            <span class="hidden sm:inline">{EMAIL}</span>
+        </a>
+    </div>
+
+    <div class="flex justify-self-center">
         {
             SOCIALS.filter((social) => social.active).map((social) => (
                 <a
@@ -40,7 +52,7 @@ const { class: className = "" } = Astro.props;
         </a>
     </div>
 
-    <div class="text-sm text-right font-sans">
+    <div class="justify-self-end text-right text-sm font-sans font-medium">
         © {currentYear} jdlennoxs
     </div>
 </div>
