@@ -21,6 +21,10 @@ interface Props {
     
     height?: number;
     class?: string;
+    /** Hold this slot hidden from first paint until the client
+        script has finished calculating its position and the media
+        has painted (see the reveal gates in the script). */
+    holdUntilSettled?: boolean;
 }
 
 const {
@@ -34,7 +38,8 @@ const {
     tone,
     aspect,
     height,
-    class: className = ""
+    class: className = "",
+    holdUntilSettled = false
 } = Astro.props;
 // "4/3" -> 4/3, for the placement maths (see placement.ts).
 const aspectRatio = aspect
@@ -54,6 +59,7 @@ const s = layout.snippet;
 <div
     class:list={[
         "snippet-slot relative mx-auto w-full max-w-6xl px-6 h-fit md:px-10",
+        holdUntilSettled ? "snippet-slot--held" : "",
         className
     ]}
     data-aspect={aspect}
@@ -64,7 +70,7 @@ const s = layout.snippet;
     <div
         class="slot-media relative overflow-hidden rounded-[14px]"
         data-aspect={aspect ? "" : undefined}
-        style={`--m-left:${m.left}%;--m-top:${m.top}%;--m-width:${m.width}%;--m-height:${m.height}%;--m-height-px:${Math.round((m.height / 100) * 520)}px;--m-aspect:${aspect ?? "4/3"}`}
+        style={`--m-left:${m.left}%;--m-top:${m.top}%;--m-width:${m.width}%;--m-height:${m.height}%;--m-height-px:${Math.round((m.height / 100) * 520)}px;--m-aspect:${aspect ?? "4/3"}${holdUntilSettled ? ";opacity:0;transform:translateY(36px)" : ""}`}
     >
         <slot />
         {badge && (
@@ -82,9 +88,24 @@ const s = layout.snippet;
         comingSoon={comingSoon}
         tone={tone}
         class="slot-snippet relative z-10 mt-4"
-        style={`--s-left:${s.left}%;--s-top:${s.top}%;--s-width:${s.width}%`}
+        style={`--s-left:${s.left}%;--s-top:${s.top}%;--s-width:${s.width}%${holdUntilSettled ? ";opacity:0;transform:translateY(36px)" : ""}`}
     />
 </div>
+
+{/* Held slots ship hidden (above) so no misplaced first paint shows;
+    without JS there is no calculation or reveal to wait for, so the
+    noscript style puts the slot back to its server-rolled layout. */}
+{holdUntilSettled && (
+    <noscript>
+        <style is:global>
+            .snippet-slot--held .slot-media,
+            .snippet-slot--held .slot-snippet {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+        </style>
+    </noscript>
+)}
 
 <style is:global>
     /* Positioning is md+ only; below that the DOM order is the layout.
@@ -110,9 +131,12 @@ const s = layout.snippet;
         }
     }
     @media (prefers-reduced-motion: reduce) {
+        /* No rise under reduced motion — the script fades opacity
+           only there. Transform is forced off so the held slots'
+           SSR translateY can never apply; opacity is deliberately
+           NOT forced on, so the held/fade-in state still works. */
         .snippet-slot .slot-media,
         .snippet-slot .slot-snippet {
-            opacity: 1 !important;
             transform: none !important;
         }
     }
@@ -232,38 +256,182 @@ const s = layout.snippet;
 
                 // Reveal: fade-and-rise this slot's media first, then
                 // its snippet card, the first time the slot scrolls
-                // into view. Under reduced motion there is no reveal:
-                // leave both cards in their final state from the start.
-                if (
-                    window.matchMedia("(prefers-reduced-motion: reduce)")
-                        .matches
-                ) {
-                    return;
-                }
+                // into view. Under reduced motion the reveal still
+                // runs, but as an opacity-only fade (no rise) —
+                // skipping it entirely leaves cards pinned visible
+                // from first paint (no motion at all in that mode).
+                const reducedMotion = window.matchMedia(
+                    "(prefers-reduced-motion: reduce)"
+                ).matches;
                 const cards = [media, snippet];
                 cards.forEach((card) => {
                     card.style.opacity = "0";
-                    card.style.transform = "translateY(36px)";
+                    if (!reducedMotion)
+                        card.style.transform = "translateY(36px)";
                 });
+                // Hold the fade until this slot's media has actually
+                // been PAINTED, not merely loaded: the snippet is
+                // plain text and paints instantly, so a loaded-but-
+                // undecoded image/GIF (or a WebGL canvas whose first
+                // frame lags its element definition) otherwise shows
+                // up after the snippet, popping in at full opacity
+                // once the wrapper's fade has already finished. (The
+                // IK canvas never showed this — it paints every
+                // frame from the start.) Waits are capped when the
+                // reveal fires, so a slow asset can delay, but never
+                // block, the fade.
+                const mediaLoads: Promise<unknown>[] = [];
+                slot.querySelectorAll("img").forEach((img) => {
+                    // decode() resolves once a frame is decoded and
+                    // ready to paint (the load event only means the
+                    // bytes arrived); calling it on complete images
+                    // too forces the decode the load event skips.
+                    mediaLoads.push(img.decode().catch(() => undefined));
+                });
+                const frame = slot.querySelector("iframe");
+                if (frame)
+                    mediaLoads.push(
+                        new Promise((resolve) => {
+                            frame.addEventListener("load", resolve, {
+                                once: true
+                            });
+                            frame.addEventListener("error", resolve, {
+                                once: true
+                            });
+                        })
+                    );
+                const boidsEl = slot.querySelector("boids-canvas");
+                if (boidsEl)
+                    mediaLoads.push(
+                        new Promise<void>((resolve) => {
+                            // Poll the (open) shadow root for a sized
+                            // canvas, then two painted frames — the
+                            // component being defined is not the same
+                            // as its first WebGL frame being on screen.
+                            const poll = () => {
+                                const canvas =
+                                    boidsEl.shadowRoot?.querySelector<HTMLCanvasElement>(
+                                        "canvas"
+                                    );
+                                if (canvas && canvas.width > 0)
+                                    requestAnimationFrame(() =>
+                                        requestAnimationFrame(() =>
+                                            resolve()
+                                        )
+                                    );
+                                else requestAnimationFrame(poll);
+                            };
+                            if (customElements.get("boids-canvas")) poll();
+                            else
+                                customElements
+                                    .whenDefined("boids-canvas")
+                                    .then(poll, poll);
+                        })
+                    );
+                const playReveal = () =>
+                    cards.forEach((card, i) =>
+                        reducedMotion
+                            ? animate(
+                                  card,
+                                  { opacity: [0, 1] },
+                                  {
+                                      duration: 0.6,
+                                      delay: i * 0.15,
+                                      ease: [0.22, 1, 0.36, 1]
+                                  }
+                              )
+                            : animate(
+                                  card,
+                                  { opacity: [0, 1], y: [36, 0] },
+                                  {
+                                      duration: 0.85,
+                                      delay: i * 0.15,
+                                      ease: [0.22, 1, 0.36, 1]
+                                  }
+                              )
+                    );
+                // Trigger only when the project is halfway up the
+                // screen (its top reaches the viewport middle):
+                // firing at the bottom edge made the fade play out
+                // during entry + snap-settling, which reads as
+                // flicker. The -50% bottom rootMargin shrinks the
+                // observer root to the top half, so crossings fire
+                // as the slot enters that half; the rect check in
+                // the callback is the actual halfway condition.
+                let revealStarted = false;
+                const startReveal = () => {
+                    if (revealStarted) return;
+                    revealStarted = true;
+                    reveal.disconnect();
+                    void Promise.race([
+                        Promise.all(mediaLoads),
+                        new Promise((resolve) => setTimeout(resolve, 1200))
+                    ]).then(playReveal);
+                };
+                const pastHalfway = () => {
+                    const r = slot.getBoundingClientRect();
+                    return r.top <= window.innerHeight * 0.5 && r.bottom >= 0;
+                };
                 const reveal = new IntersectionObserver(
-                    (entries) => {
-                        if (!entries.some((e) => e.isIntersecting)) return;
-                        reveal.disconnect();
-                        cards.forEach((card, i) =>
-                            animate(
-                                card,
-                                { opacity: [0, 1], y: [36, 0] },
-                                {
-                                    duration: 0.85,
-                                    delay: i * 0.15,
-                                    ease: [0.22, 1, 0.36, 1]
-                                }
-                            )
-                        );
+                    () => {
+                        if (pastHalfway()) startReveal();
                     },
-                    { threshold: 0.3, rootMargin: "0px 0px -10% 0px" }
+                    {
+                        threshold: [0, 0.05, 0.25, 0.5, 1],
+                        rootMargin: "0px 0px -50% 0px"
+                    }
                 );
-                reveal.observe(slot);
+                const observeReveal = () => {
+                    reveal.observe(slot);
+                    // Attach-time fallbacks for slots already in
+                    // view: past halfway, or at least half visible
+                    // (tall screens where the first project is
+                    // mostly on screen at load but its top has not
+                    // reached the middle line yet).
+                    const r = slot.getBoundingClientRect();
+                    const visibleH = Math.max(
+                        0,
+                        Math.min(r.bottom, window.innerHeight) -
+                            Math.max(r.top, 0)
+                    );
+                    if (pastHalfway() || visibleH / (r.height || 1) >= 0.5)
+                        startReveal();
+                };
+                // Held slots stay hidden until their position has
+                // finished calculating: webfonts settled (final
+                // caption metrics), media painted (above), and one
+                // last measure after two painted frames. This is
+                // what stops the snippet/media swapping places
+                // mid-reveal as late font/component measurements
+                // re-seat the caption and reserved height. Observer
+                // attached only then — capped, so a hung font,
+                // asset or component can never strand the slot
+                // invisible.
+                if (slot.classList.contains("snippet-slot--held")) {
+                    const waits: Promise<unknown>[] = [
+                        document.fonts?.ready ?? Promise.resolve(),
+                        ...mediaLoads
+                    ];
+                    const settled = Promise.all(waits)
+                        .then(
+                            () =>
+                                new Promise<void>((resolve) =>
+                                    requestAnimationFrame(() =>
+                                        requestAnimationFrame(() => {
+                                            reserveSlotHeight();
+                                            resolve();
+                                        })
+                                    )
+                                )
+                        )
+                        .catch(() => undefined);
+                    void Promise.race([
+                        settled,
+                        new Promise((resolve) => setTimeout(resolve, 1500))
+                    ]).then(observeReveal);
+                } else {
+                    observeReveal();
+                }
             });
     }
 </script>

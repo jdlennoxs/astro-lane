@@ -13,8 +13,10 @@ export const SITE: Site = {
     postPerPage: 6
 };
 
-// Shown in the footer (left, mailto). Change here and nowhere else.
-export const EMAIL = "jdlennoxs@proton.me";
+// Where the contact links (hero pill, footer, about page) point
+// for now — no email anywhere on the site. Change here and
+// nowhere else; SOCIALS below reuses it for the LinkedIn icon.
+export const LINKEDIN = "https://www.linkedin.com/in/jack-scott-2920ab47/";
 
 // The site uses iconify - you can find icons on https://iconify.design/.
 
@@ -42,7 +44,7 @@ export const SOCIALS: SocialMediaObjects = [
     },
     {
         name: "LinkedIn",
-        href: "https://www.linkedin.com/in/jack-scott-2920ab47/",
+        href: LINKEDIN,
         icon: "tabler:brand-linkedin",
         title: `Follow ${SITE.title} on LinkedIn`,
         active: true

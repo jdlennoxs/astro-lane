@@ -5,7 +5,7 @@ import CanvasIk from "@/components/flower/canvas-ik.astro";
 import Scene from "@/components/react/scene";
 import Snippet from "@/components/snippet/Snippet.astro";
 import SnippetSlot from "@/components/snippet/SnippetSlot.astro";
-import { EMAIL } from "@config";
+import { LINKEDIN } from "@config";
 import { getCollection } from "astro:content";
 import getSortedPosts from "@/utils/getSortedPosts";
 import { Icon } from "astro-icon/components";
@@ -88,11 +88,29 @@ const postMeta = (post: (typeof latestPosts)[number]) => {
             </p>
             <p class="m-0 mt-7">
                 <a
-                    href={`mailto:${EMAIL}`}
+                    href={LINKEDIN}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     class="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-ink px-4 py-1.5 font-sans text-[0.8rem] font-semibold text-paper no-underline hover:no-underline"
                 >
                     <span aria-hidden="true">●</span> Available for projects ·
                     talks · ideas
+                </a>
+            </p>
+            <!-- Down arrow to the first project. Smooth-scrolls to
+                 the first project's snap point (see the project
+                 sections below); bobs gently until used. -->
+            <p class="m-0 mt-10">
+                <a
+                    href={`#project-${visibleProjects[0]?.id ?? 1}`}
+                    aria-label="Scroll to the first project"
+                    class="scroll-arrow pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink/20 text-ink no-underline transition-colors hover:bg-ink hover:text-paper hover:no-underline"
+                >
+                    <Icon
+                        name="tabler:arrow-down"
+                        class="h-4 w-4"
+                        aria-hidden="true"
+                    />
                 </a>
             </p>
         </div>
@@ -128,7 +146,10 @@ const postMeta = (post: (typeof latestPosts)[number]) => {
             const kicker = `${String(i + 1).padStart(2, "0")}${project.topic ? ` · ${project.topic}` : ""}${tag ? ` · ${tag}` : ""}`;
             const embed = embedOf(project);
             return (
-                <section>
+                <section
+                    id={`project-${project.id ?? i + 1}`}
+                    class="snap-start scroll-mt-6"
+                >
                     {hasMedia(project) ? (
                         <SnippetSlot
                             title={project.title}
@@ -141,6 +162,7 @@ const postMeta = (post: (typeof latestPosts)[number]) => {
                             badge={project.badgeContent}
                             aspect={aspectOf(project)}
                             height={heightOf(project)}
+                            holdUntilSettled
                         >
                             {project.component === "boids" && (
                                 <boids-canvas
@@ -347,6 +369,30 @@ const postMeta = (post: (typeof latestPosts)[number]) => {
         </div>
     )}
 </Layout>
+
+<style>
+    /* Hero down-arrow: a slow, small bob to invite the first scroll.
+       Paused under reduced motion (base.css also kills the smooth
+       scroll it triggers). */
+    @keyframes scroll-arrow-bob {
+        from {
+            transform: translateY(0);
+            opacity: 0.6;
+        }
+        to {
+            transform: translateY(6px);
+            opacity: 1;
+        }
+    }
+    .scroll-arrow {
+        animation: scroll-arrow-bob 1.8s ease-in-out infinite alternate;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .scroll-arrow {
+            animation: none;
+        }
+    }
+</style>
 
 <script>
     // Lazy-load the boids web component on the client so the home page

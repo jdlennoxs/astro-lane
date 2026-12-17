@@ -32,6 +32,12 @@ export default defineConfig({
     vite: {
         plugins: [tailwindcss()],
         optimizeDeps: {
+            // jdls-boids-canvas is only reached via a dynamic
+            // import() in the home page script, which the dev
+            // dependency scanner doesn't discover — without this
+            // it is never pre-bundled and the dev server 404s its
+            // dep URL (empty MIME type, module fails to load).
+            include: ["jdls-boids-canvas"],
             exclude: ["@resvg/resvg-js"]
         },
         ssr: {

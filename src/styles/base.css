@@ -23,6 +23,13 @@
     html {
         font-size: 17px;
         height: 100%;
+        /* Gentle travel on the home page: smooth anchor jumps, and
+           proximity snapping whose only targets are the project
+           sections (see index.astro). Proximity (not mandatory)
+           means a scroll that ends near a project settles onto it,
+           but momentum through tall sections is never trapped. */
+        scroll-behavior: smooth;
+        scroll-snap-type: y proximity;
     }
 
     body {
@@ -240,6 +247,9 @@
     @media (prefers-reduced-motion: reduce) {
         html {
             scroll-behavior: auto;
+            /* Snapping moves the page on its own — off with the
+               rest of the motion niceties under reduced motion. */
+            scroll-snap-type: none;
         }
         *,
         *::before,

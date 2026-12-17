@@ -1,7 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import Snippet from "@/components/snippet/Snippet.astro";
-import { EMAIL, SITE, SOCIALS } from "@config";
+import { LINKEDIN, SITE, SOCIALS } from "@config";
 import { Icon } from "astro-icon/components";
 
 const interests = [
@@ -91,9 +91,9 @@ const interests = [
             <Snippet
                 kicker="Contact"
                 title="Say hello"
-                sub="For projects, talks or ideas, email is the best way to reach me."
-                href={`mailto:${EMAIL}`}
-                linkLabel={EMAIL}
+                sub="For projects, talks or ideas, LinkedIn is the best way to reach me."
+                href={LINKEDIN}
+                linkLabel="LinkedIn"
             />
         </div>
     </div>
