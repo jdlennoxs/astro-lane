@@ -7,18 +7,18 @@ import { snippetLayout } from "@/components/snippet/placement";
 interface Props {
     title?: string;
     sub?: string;
-    
+
     badge?: string;
-    
+
     kicker?: string;
-    
+
     href?: string;
     linkLabel?: string;
     comingSoon?: boolean;
     tone?: "stone" | "ink";
-    
+
     aspect?: string;
-    
+
     height?: number;
     class?: string;
     /** Hold this slot hidden from first paint until the client
@@ -229,8 +229,7 @@ const s = layout.snippet;
                 const desktop = window.matchMedia("(min-width: 768px)");
                 const reserveSlotHeight = () => {
                     if (!desktop.matches) return;
-                    const mediaBottom =
-                        media.offsetTop + media.offsetHeight;
+                    const mediaBottom = media.offsetTop + media.offsetHeight;
                     const boundBottom = Math.max(mediaBottom, 520);
                     let topPx = snippet.offsetTop;
                     const maxTop = Math.max(
@@ -243,7 +242,10 @@ const s = layout.snippet;
                         Math.max(mediaBottom, topPx + snippet.offsetHeight)
                     );
                     const value = `${reserved}px`;
-                    if (slot.style.getPropertyValue("--slot-reserved-h") !== value)
+                    if (
+                        slot.style.getPropertyValue("--slot-reserved-h") !==
+                        value
+                    )
                         slot.style.setProperty("--slot-reserved-h", value);
                 };
                 reserveSlotHeight();
@@ -315,9 +317,7 @@ const s = layout.snippet;
                                     );
                                 if (canvas && canvas.width > 0)
                                     requestAnimationFrame(() =>
-                                        requestAnimationFrame(() =>
-                                            resolve()
-                                        )
+                                        requestAnimationFrame(() => resolve())
                                     );
                                 else requestAnimationFrame(poll);
                             };
@@ -370,7 +370,7 @@ const s = layout.snippet;
                 };
                 const pastHalfway = () => {
                     const r = slot.getBoundingClientRect();
-                    return r.top <= window.innerHeight * 0.5 && r.bottom >= 0;
+                    return r.top <= window.innerHeight * 0.7 && r.bottom >= 0;
                 };
                 const reveal = new IntersectionObserver(
                     () => {

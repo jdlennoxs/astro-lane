@@ -119,7 +119,6 @@ export function snippetLayout(
     const contentNudge = snippetChars
         ? Math.max(-3.5, Math.min(3.5, (snippetChars - 110) * 0.07))
         : 0;
-    console.log(contentNudge);
     let snippetWidth = Math.max(
         27,
         Math.min(35, between(rand, 22, 42) + contentNudge)
@@ -153,9 +152,7 @@ export function snippetLayout(
     const containerPx = media.height * 5.2; // media height, in px
     const snipWidthPx = snippetWidth * 10.72;
     const snipLines = snippetChars
-        ? Math.ceil(
-              snippetChars / Math.max(16, (snipWidthPx - 56) / 8)
-          ) + 1
+        ? Math.ceil(snippetChars / Math.max(16, (snipWidthPx - 56) / 8)) + 1
         : 3;
     const snipHeightPx = 240 + snipLines * 26;
     const snipHeight = (snipHeightPx / containerPx) * 100;
@@ -164,7 +161,10 @@ export function snippetLayout(
     // it may straddle the media's bottom edge, but never run past
     // that bound into the next project group.
     const boundBottomPct = Math.max(100, (520 / containerPx) * 100);
-    const snippetTopMax = Math.max(0, Math.min(50, boundBottomPct - snipHeight));
+    const snippetTopMax = Math.max(
+        0,
+        Math.min(50, boundBottomPct - snipHeight)
+    );
 
     const snippet: SnippetPlacement = {
         left: snippetLeft,
