@@ -144,6 +144,31 @@ const pageLinkClass =
             }
         };
 
+        // Debounced so one search yields one event; the search text is
+        // user-entered, so only its length and the result count are sent.
+        let searchTimer: ReturnType<typeof setTimeout> | undefined;
+        const trackSearch = () => {
+            const term = input.value.trim();
+            if (!term) return;
+            let visible = 0;
+            rows.forEach((row) => {
+                if (!row.hidden) visible++;
+            });
+            (window as any).posthog?.capture("post_searched", {
+                term_length: term.length,
+                results_count: visible
+            });
+            // Structured log line for PostHog Logs; the search text itself is never sent.
+            (window as any).posthog?.logger?.[visible === 0 ? "warn" : "info"]?.(
+                visible === 0 ? "post search returned no results" : "post search completed",
+                { term_length: term.length, results_count: visible }
+            );
+        };
+
         input.addEventListener("input", applySearch);
+        input.addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(trackSearch, 1000);
+        });
     }
 </script>

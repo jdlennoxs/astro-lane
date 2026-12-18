@@ -153,6 +153,9 @@ const planetIcon = planet.replace(
         toggle.addEventListener("click", () => {
             const isOpen = toggle.getAttribute("aria-expanded") === "true";
             setOpen(!isOpen);
+            (window as any).posthog?.capture("mobile_nav_toggled", {
+                action: isOpen ? "closed" : "opened"
+            });
         });
     }
 </script>

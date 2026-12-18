@@ -79,6 +79,7 @@ const ink = tone === "ink";
         href && (
             <a
                 href={href}
+                data-project-cta={titleText ?? kicker ?? linkLabel}
                 {...(external
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}

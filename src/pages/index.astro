@@ -340,6 +340,7 @@ const postMeta = (post: (typeof latestPosts)[number]) => {
                                 {href ? (
                                     <a
                                         href={href}
+                                        data-project-cta={titleText}
                                         {...(/^https?:\/\//.test(href)
                                             ? {
                                                   target: "_blank",
