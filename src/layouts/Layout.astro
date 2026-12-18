@@ -5,6 +5,7 @@ import "../styles/global.css";
 import SEO from "@/components/seo/SEO.astro";
 import SiteNav from "@/components/header/SiteNav.astro";
 import Analytics from '@vercel/analytics/astro';
+import PostHog from "@/components/posthog.astro";
 import FooterContent from "@/components/footer/FooterContent.astro";
 
 interface Props {
@@ -37,6 +38,7 @@ const {
             url={url}
             image={image}
         />
+        <PostHog />
         {/* Dark mode removed: the guide defines light colours only, so
             there is no theme script, toggle or .dark class — the site
             is light by default for everyone. */}
@@ -72,5 +74,58 @@ const {
             <FooterContent />
         </footer>
         <Analytics />
+        <script>
+            // Delegated click tracking for the site's meaningful link actions.
+            // posthog is the global from the inline snippet in posthog.astro.
+            document.addEventListener("click", (event) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                const link = target.closest<HTMLAnchorElement>("a[href]");
+                if (!link) return;
+                const posthog = (window as any).posthog;
+                if (!posthog) return;
+
+                try {
+                    const url = new URL(link.href, window.location.href);
+                    const label = (
+                        link.getAttribute("aria-label") ||
+                        link.title ||
+                        link.textContent ||
+                        ""
+                    )
+                        .replace(/\s+/g, " ")
+                        .trim()
+                        .slice(0, 80);
+                    const external = url.origin !== window.location.origin;
+
+                    if (link.dataset.projectCta !== undefined) {
+                        posthog.capture("project_cta_clicked", {
+                            project_title: link.dataset.projectCta,
+                            destination_url: url.href,
+                            is_external: external,
+                            page_path: window.location.pathname
+                        });
+                    }
+
+                    if (url.pathname === "/rss.xml") {
+                        posthog.capture("rss_feed_clicked", {
+                            page_path: window.location.pathname
+                        });
+                        return;
+                    }
+
+                    if (external && /^https?:$/.test(url.protocol)) {
+                        posthog.capture("outbound_link_clicked", {
+                            destination_url: url.href,
+                            destination_host: url.hostname,
+                            link_label: label,
+                            page_path: window.location.pathname
+                        });
+                    }
+                } catch {
+                    // Analytics must never interfere with navigation.
+                }
+            });
+        </script>
     </body>
 </html>
