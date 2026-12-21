@@ -2,20 +2,20 @@
 // PostHog analytics snippet
 // Uses is:inline to prevent Astro from processing the script
 const posthogToken = import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN;
-// Fail the production GitHub Actions build loudly instead of silently
-// deploying a site that captures nothing. (Two wizard attempts shipped a
-// snippet with apiKey=undefined because the token was set nowhere the
-// build could read — a local .env on the wizard's runner, and never as a
-// repo variable for deploy.yml.) Local builds stay permissive for dev.
+// Fail the Vercel production build loudly instead of silently deploying
+// a site that captures nothing. (Two wizard attempts shipped a snippet
+// with apiKey=undefined because the token was set nowhere the build
+// could read — a local .env on the wizard's runner, never in Vercel.)
+// Preview builds and local builds stay permissive for dev.
 if (
     import.meta.env.PROD &&
-    process.env.GITHUB_ACTIONS === "true" &&
+    process.env.VERCEL_ENV === "production" &&
     !(posthogToken && posthogToken.trim())
 ) {
     throw new Error(
         "PUBLIC_POSTHOG_PROJECT_TOKEN is not set: PostHog events would be silently dropped. " +
-            "Set it as a repository variable (Settings > Secrets and variables > Actions > Variables) " +
-            "to the project's phc_ token; deploy.yml passes vars to the build."
+            "Set it in the Vercel project (Settings > Environment Variables, Production) " +
+            "to the project's phc_ token, then redeploy."
     );
 }
 ---
