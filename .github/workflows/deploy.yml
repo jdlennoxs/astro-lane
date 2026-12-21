@@ -4,7 +4,7 @@ on:
   # Trigger the workflow every time you push to the `main` branch
   # Using a different branch name? Replace `main` with your branch’s name
   push:
-    branches: [ main ]
+    branches: [main]
   # Allows you to run this workflow manually from the Actions tab on GitHub.
   workflow_dispatch:
 
@@ -23,12 +23,18 @@ jobs:
       - name: Install, build, and upload your site
         uses: withastro/action@v5
         with:
-          # path: . # The root location of your Astro project inside the repository. (optional)
-          # node-version: 24 # The specific version of Node that should be used to build your site. Defaults to 22. (optional)
-          package-manager: pnpm@latest # The Node package manager that should be used to install dependencies and build your site. Automatically detected based on your lockfile. (optional)
-          # build-cmd: pnpm run build # The command to run to build your site. Runs the package build script/task by default. (optional)
-        # env:
-          # PUBLIC_POKEAPI: 'https://pokeapi.co/api/v2' # Use single quotation marks for the variable value. (optional)
+          # path: . # root of the Astro project (optional)
+          # node-version: 24 # optional
+          package-manager: pnpm@latest # auto-detected from lockfile (optional)
+          # build-cmd: pnpm run build # optional
+        env:
+          # PostHog project token (phc_...): a publishable client token that
+          # must reach the Astro build, so set it as a repository *variable*
+          # (Settings > Secrets and variables > Actions > Variables), not a
+          # secret. Without it the build fails on purpose (see
+          # src/components/posthog.astro) rather than deploying no analytics.
+          PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ vars.PUBLIC_POSTHOG_PROJECT_TOKEN }}
+          PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
 
   deploy:
     needs: build
