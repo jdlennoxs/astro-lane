@@ -221,10 +221,9 @@ const headings = [...post.body.matchAll(headingsRegex)].map(
 </Layout>
 
 <script>
-    // Only load the webcomponent in the browser
-    if (typeof window !== "undefined") {
-        import("jdls-boids-canvas").catch((err) => {
-            console.warn("Failed to load boids webcomponent:", err);
-        });
-    }
+    // Only load the webcomponent in the browser, gated on WebGL
+    // support so unsupported devices get the flat fallback panel
+    // instead of a thrown renderer error — see loadBoids.ts.
+    import { loadBoidsCanvasNearViewport } from "@/utils/loadBoids";
+    loadBoidsCanvasNearViewport();
 </script>

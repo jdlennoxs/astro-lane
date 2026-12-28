@@ -398,9 +398,8 @@ const postMeta = (post: (typeof latestPosts)[number]) => {
 <script>
     // Lazy-load the boids web component on the client so the home page
     // stays SSR-safe even though the component touches three.js / WebGL.
-    if (typeof window !== "undefined") {
-        import("jdls-boids-canvas").catch((err) => {
-            console.warn("Failed to load boids webcomponent:", err);
-        });
-    }
+    // Gated on WebGL support and deferred until the project scrolls
+    // near the viewport — see loadBoids.ts.
+    import { loadBoidsCanvasNearViewport } from "@/utils/loadBoids";
+    loadBoidsCanvasNearViewport();
 </script>

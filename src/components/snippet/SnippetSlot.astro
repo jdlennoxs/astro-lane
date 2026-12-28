@@ -310,6 +310,13 @@ const s = layout.snippet;
                             // canvas, then two painted frames — the
                             // component being defined is not the same
                             // as its first WebGL frame being on screen.
+                            // Capped: if WebGL is unavailable the
+                            // component never defines / never paints,
+                            // and an uncapped rAF poll would spin for
+                            // the life of the page. The reveal races
+                            // above cap the wait anyway; this just
+                            // stops the loop.
+                            let polls = 0;
                             const poll = () => {
                                 const canvas =
                                     boidsEl.shadowRoot?.querySelector<HTMLCanvasElement>(
@@ -319,6 +326,7 @@ const s = layout.snippet;
                                     requestAnimationFrame(() =>
                                         requestAnimationFrame(() => resolve())
                                     );
+                                else if (++polls > 240) resolve();
                                 else requestAnimationFrame(poll);
                             };
                             if (customElements.get("boids-canvas")) poll();
