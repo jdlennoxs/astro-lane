@@ -11,7 +11,10 @@ const { debug = false } = Astro.props;
     <p
         class="pointer-events-none absolute left-4 top-4 m-0 rounded-full bg-paper/85 px-3 py-1.5 font-sans text-xs font-medium text-ink backdrop-blur-sm sm:text-sm"
     >
-        Move your pointer—or touch and drag—to bend the flower.
+        <span class="sm:hidden">Drag to bend the flower.</span>
+        <span class="hidden sm:inline"
+            >Move your pointer—or touch and drag—to bend the flower.</span
+        >
     </p>
 </div>
 <style>
@@ -19,9 +22,13 @@ const { debug = false } = Astro.props;
         display: block;
         width: 100%;
         height: 100%;
-        /* Pointer drags bend the flower without trapping page scroll:
-           vertical touch scroll still passes through (pan-y). */
-        touch-action: pan-y;
+        /* touch-action: none — a drag on the flower bends it in ANY
+           direction. The old pan-y let the browser claim vertical
+           drags for page scroll, firing pointercancel and snapping
+           the flower back to idle mid-gesture (on touch, most drags
+           have a vertical component). Page scroll still works from
+           anywhere outside this canvas. */
+        touch-action: none;
     }
 </style>
 <script>
@@ -45,14 +52,26 @@ const { debug = false } = Astro.props;
         const target = { x: 0, y: 0 };
         // Root sits at the bottom-center of whatever box the card gives us.
         const ROOT_X = 0.5;
-        const ROOT_Y_OFFSET = 60; // px between canvas bottom and the plant root
+        const ROOT_Y_OFFSET = 60; // design px between canvas bottom and the plant root
         let cssW = 0;
         let cssH = 0;
+        // All geometry below is authored in design units for a
+        // DESIGN_H-tall box. resizeCanvas derives `scale` from the
+        // real box height and render() applies it as the canvas
+        // transform, so the plant always fills its box with the same
+        // headroom (DESIGN_H is chosen so both the ~562px desktop
+        // square and the ~424px mobile portrait box frame it well)
+        // instead of using fixed pixels: unscaled, it needs ~344px
+        // (offset + idle height + flower head) and clipped its head
+        // in a ~340px mobile box while overflowing small phones.
+        const DESIGN_H = 400;
+        let scale = 1;
 
         function resizeCanvas() {
             const rect = canvas.getBoundingClientRect();
             cssW = rect.width;
             cssH = rect.height;
+            scale = cssH > 0 ? cssH / DESIGN_H : 1;
             canvas.width = rect.width * devicePixelRatio;
             canvas.height = rect.height * devicePixelRatio;
             ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
@@ -91,31 +110,71 @@ const { debug = false } = Astro.props;
             };
         }
 
+        // World <-> canvas conversions happen in design units; the
+        // render transform maps design units to cssW x cssH pixels.
         function toCanvas(wx, wy) {
-            return { x: ROOT_X * cssW + wx, y: cssH - wy - ROOT_Y_OFFSET };
+            return {
+                x: (ROOT_X * cssW) / scale + wx,
+                y: cssH / scale - wy - ROOT_Y_OFFSET
+            };
         }
         function toWorld(cx, cy) {
-            return { x: cx - ROOT_X * cssW, y: cssH - cy - ROOT_Y_OFFSET };
+            return {
+                x: cx / scale - (ROOT_X * cssW) / scale,
+                y: cssH / scale - cy / scale - ROOT_Y_OFFSET
+            };
         }
 
-        // Pointer events cover mouse and touch alike, so the hint above
-        // ("touch and drag") is true on mobile too, not just on hover.
-        canvas.addEventListener("pointermove", (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const canvasX = e.clientX - rect.left;
-            const canvasY = e.clientY - rect.top;
-            const p = toWorld(canvasX, canvasY);
-            mouse.x = p.x;
-            mouse.y = Math.max(p.y, -30);
-        });
-
+        // Pointer events cover mouse and touch alike. The target is
+        // set on pointerdown as well as move, so a touch engages the
+        // flower immediately instead of only once the finger slides.
+        // With pointer capture a drag keeps tracking even if the
+        // finger slides off the canvas edge (pointerleave used to
+        // reset the pose mid-drag). Touch targets are lifted above
+        // the fingertip (72 css px) so the flower head — the thing
+        // being aimed — isn't hidden under the finger. Mouse hover
+        // still tracks without pressing, as before.
         const resetToIdle = () => {
             const idle = idleTarget();
             mouse.x = idle.x;
             mouse.y = idle.y;
         };
-        canvas.addEventListener("pointerleave", resetToIdle);
-        canvas.addEventListener("pointercancel", resetToIdle);
+        let activePointer: number | null = null;
+        function updatePointer(e: PointerEvent) {
+            const rect = canvas.getBoundingClientRect();
+            const canvasX = e.clientX - rect.left;
+            const lift = e.pointerType === "touch" ? 72 : 0;
+            const canvasY = e.clientY - rect.top - lift;
+            const p = toWorld(canvasX, canvasY);
+            mouse.x = p.x;
+            mouse.y = Math.max(p.y, -30);
+        }
+        canvas.addEventListener("pointerdown", (e) => {
+            if (activePointer !== null) return;
+            activePointer = e.pointerId;
+            try {
+                canvas.setPointerCapture(e.pointerId);
+            } catch {
+                // Older Safari: drags still work, just un-captured.
+            }
+            updatePointer(e);
+        });
+        canvas.addEventListener("pointermove", (e) => {
+            if (activePointer !== null && e.pointerId !== activePointer)
+                return;
+            updatePointer(e);
+        });
+        const endPointer = (e: PointerEvent) => {
+            if (activePointer !== null && e.pointerId !== activePointer)
+                return;
+            activePointer = null;
+            resetToIdle();
+        };
+        canvas.addEventListener("pointerup", endPointer);
+        canvas.addEventListener("pointercancel", endPointer);
+        canvas.addEventListener("pointerleave", () => {
+            if (activePointer === null) resetToIdle();
+        });
         function forwardKinematics(joints) {
             const positions = [{ x: 0, y: 0 }];
             let angle = 0;
@@ -166,7 +225,17 @@ const { debug = false } = Astro.props;
             target.x += (mouse.x - target.x) * LERP_FACTOR;
             target.y += (mouse.y - target.y) * LERP_FACTOR;
 
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Draw in design units: scale maps DESIGN_H onto the
+            // real box height (see resizeCanvas).
+            ctx.setTransform(
+                devicePixelRatio * scale,
+                0,
+                0,
+                devicePixelRatio * scale,
+                0,
+                0
+            );
+            ctx.clearRect(0, 0, cssW / scale, cssH / scale);
             solveCCD(target, joints, ITERS);
             const fk = forwardKinematics(joints);
             const points = [];
@@ -184,15 +253,22 @@ const { debug = false } = Astro.props;
 
             const root = points[0];
 
-            const gw = 200;
-            const gh = 100;
-            ctx.drawImage(
-                groundImage,
-                root.x - gw / 2 + 2,
-                root.y - gh / 2 - 6,
-                gw,
-                gh
-            );
+            // Ground strip at its natural aspect: ground_plane.svg
+            // is 545x91 (~6:1), but it was drawn into 200x100 (2:1),
+            // stretching the grass ~3x vertically. Keep the ratio
+            // and anchor the strip's ground line (at ~90% of its
+            // height) just below the plant root.
+            const gw = 280;
+            const gh = (gw * 91) / 545;
+            if (groundImage.complete && groundImage.naturalWidth > 0) {
+                ctx.drawImage(
+                    groundImage,
+                    root.x - gw / 2 + 2,
+                    root.y + 8 - gh * 0.9,
+                    gw,
+                    gh
+                );
+            }
 
             const currentDist = Math.hypot(
                 points[5].x - points[0].x,

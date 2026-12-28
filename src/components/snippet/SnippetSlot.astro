@@ -129,6 +129,13 @@ const s = layout.snippet;
             width: min(68%, 240px);
             margin-inline: auto;
         }
+        /* The IK flower is a portrait subject (stem + head stacked
+           vertically) squeezed into a square on mobile; give its
+           slot a 4/5 portrait box there so the plant has room to
+           bend. Desktop keeps the rolled square-ish placement. */
+        .snippet-slot .slot-media:has([data-canvas-ik]) {
+            aspect-ratio: 4/5;
+        }
     }
     @media (prefers-reduced-motion: reduce) {
         /* No rise under reduced motion — the script fades opacity
